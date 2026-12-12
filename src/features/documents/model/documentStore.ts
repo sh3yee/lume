@@ -256,6 +256,10 @@ function updateDocumentContent(id: string, text: string, markDirty = true) {
   if (!document || document.content === text) return false
   if (markDirty) markDocumentEdited(id)
   document.content = text
+  if (!text && document.detectedLanguage && document.kind !== 'file') {
+    delete document.detectedLanguage
+    document.editorView = 'wysiwyg'
+  }
   if (markDirty) document.isDirty = text !== document.savedContent
   return true
 }
@@ -277,6 +281,7 @@ function setContent(text: string, markDirty = true) {
 
 function newDocument() {
   const document = createDocumentRecord('draft')
+  document.editorView = 'wysiwyg'
   documents.value.push(document)
   activeDocumentId.value = document.id
   return document

@@ -24,6 +24,9 @@ export interface DocumentReuseCandidate {
 export interface OpenDocument {
   id: string
   /** 旧会话可能缺少来源，无法确认的文档不自动复用。 */
+  languageOverride?: string
+  detectedLanguage?: string
+  editorView?: 'source' | 'preview' | 'wysiwyg' | 'split'
   kind?: DocumentKind
   name: string
   path: string | null

@@ -7,7 +7,7 @@ use std::{
 };
 use tauri_plugin_fs::FsExt;
 
-const MAX_MARKDOWN_FILE_SIZE: u64 = 10 * 1024 * 1024;
+const MAX_TEXT_FILE_SIZE: u64 = 10 * 1024 * 1024;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,31 +21,30 @@ pub struct MarkdownFile {
 #[tauri::command]
 pub fn lume_read_markdown_file(app: tauri::AppHandle, path: String) -> LumeResult<MarkdownFile> {
     let file_path = Path::new(&path);
-    let extension = file_path
-        .extension()
-        .and_then(|value| value.to_str())
-        .map(str::to_ascii_lowercase);
-    if !matches!(extension.as_deref(), Some("md" | "markdown")) {
+    if !crate::services::workspace_scanner::is_text_path(file_path) {
         return Err(LumeError::InvalidPath(
-            "仅支持 .md 和 .markdown 文件".to_string(),
+            "不支持此文本文件扩展名".to_string(),
         ));
     }
     let metadata = std::fs::symlink_metadata(file_path)?;
     if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Err(LumeError::InvalidPath("拖入路径必须是普通文件".to_string()));
     }
-    if metadata.len() > MAX_MARKDOWN_FILE_SIZE {
+    if metadata.len() > MAX_TEXT_FILE_SIZE {
         return Err(LumeError::InvalidPath(
-            "Markdown 文件不能超过 10 MiB".to_string(),
+            "文本文件不能超过 10 MiB".to_string(),
         ));
     }
-    let mut reader: Take<File> = File::open(file_path)?.take(MAX_MARKDOWN_FILE_SIZE + 1);
+    let mut reader: Take<File> = File::open(file_path)?.take(MAX_TEXT_FILE_SIZE + 1);
     let mut bytes = Vec::with_capacity(metadata.len() as usize);
     reader.read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > MAX_MARKDOWN_FILE_SIZE {
+    if bytes.len() as u64 > MAX_TEXT_FILE_SIZE {
         return Err(LumeError::InvalidPath(
-            "Markdown 文件不能超过 10 MiB".to_string(),
+            "文本文件不能超过 10 MiB".to_string(),
         ));
+    }
+    if bytes.contains(&0) {
+        return Err(LumeError::InvalidPath("无法编辑二进制文件".to_string()));
     }
     let content = String::from_utf8(bytes)
         .map_err(|_| LumeError::Serialization("文件不是有效的 UTF-8 编码".to_string()))?;

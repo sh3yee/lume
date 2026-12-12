@@ -26,14 +26,13 @@ pub struct WorkspaceFileStamp {
     pub is_directory: bool,
 }
 
-fn is_markdown_path(path: &Path) -> bool {
-    matches!(
-        path.extension()
-            .and_then(|value| value.to_str())
-            .map(str::to_ascii_lowercase)
-            .as_deref(),
-        Some("md" | "markdown")
-    )
+pub(crate) fn is_text_path(path: &Path) -> bool {
+    let Some(extension) = path.extension().and_then(|value| value.to_str()) else {
+        return false;
+    };
+    include_str!("../../../src/features/files/text-extensions.txt")
+        .split_whitespace()
+        .any(|candidate| extension.eq_ignore_ascii_case(candidate))
 }
 
 fn scan(directory: &Path, depth: usize, count: &mut usize) -> LumeResult<Vec<WorkspaceEntry>> {
@@ -68,7 +67,7 @@ fn scan(directory: &Path, depth: usize, count: &mut usize) -> LumeResult<Vec<Wor
                 is_directory: true,
                 children,
             });
-        } else if metadata.is_file() && is_markdown_path(&path) {
+        } else if metadata.is_file() && is_text_path(&path) {
             *count += 1;
             entries.push(WorkspaceEntry {
                 name,
@@ -123,9 +122,9 @@ pub fn create_workspace_entry(
     if is_directory {
         std::fs::create_dir(&path)?;
     } else {
-        if !is_markdown_path(&path) {
+        if !is_text_path(&path) {
             return Err(LumeError::InvalidPath(
-                "新文件必须使用 .md 或 .markdown 扩展名".to_string(),
+                "不支持此文本文件扩展名".to_string(),
             ));
         }
         OpenOptions::new()
@@ -191,9 +190,9 @@ pub fn rename_workspace_entry(
         .parent()
         .ok_or_else(|| LumeError::InvalidPath("无法确定父目录".to_string()))?;
     let destination = ensure_destination(&root, &parent.to_string_lossy(), new_name)?;
-    if source.is_file() && !is_markdown_path(&destination) {
+    if source.is_file() && !is_text_path(&destination) {
         return Err(LumeError::InvalidPath(
-            "Markdown 文件必须使用 .md 或 .markdown 扩展名".to_string(),
+            "不支持此文本文件扩展名".to_string(),
         ));
     }
     std::fs::rename(source, &destination)?;
@@ -273,7 +272,7 @@ fn collect_file_stamps(
                 },
             );
             collect_file_stamps(&path, depth + 1, count, stamps);
-        } else if metadata.is_file() && is_markdown_path(&path) {
+        } else if metadata.is_file() && is_text_path(&path) {
             *count += 1;
             let modified_millis = metadata
                 .modified()

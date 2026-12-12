@@ -10,7 +10,7 @@ export const SHORTCUT_DEFINITIONS = [
   { id: 'insertImage', label: '插入图片', group: '编辑', defaultBinding: 'Mod+Shift+I' },
   { id: 'toggle-sidebar', label: '切换文件栏', group: '视图', defaultBinding: 'Mod+Shift+E' },
   { id: 'toggle-inspector', label: '切换大纲', group: '视图', defaultBinding: 'Mod+Shift+O' },
-  { id: 'toggle-view-mode', label: '切换编辑模式', group: '视图', defaultBinding: '' },
+  { id: 'toggle-view-mode', label: '切换编辑模式', group: '视图', defaultBinding: 'Mod+Shift+P' },
   { id: 'toggle-focus-mode', label: '切换专注模式', group: '视图', defaultBinding: '' },
   { id: 'open-command-palette', label: '命令面板', group: '应用快捷键', defaultBinding: 'Mod+P' },
   { id: 'toggle-settings', label: '偏好设置', group: '应用快捷键', defaultBinding: 'Mod+,' },

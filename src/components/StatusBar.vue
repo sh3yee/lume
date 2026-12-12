@@ -6,16 +6,31 @@
  * 通过 useDocument composable 获取实时统计。
  */
 import { t } from '@/app/i18n'
+import { computed } from 'vue'
+import SettingsSelect from './SettingsSelect.vue'
+import { codeLanguages } from '@/features/editor/source/languages'
 import { PanelLeft } from 'lucide-vue-next'
 import { useDocument } from '@composables/useDocument'
 
 const props = defineProps<{
+  container: HTMLElement | null
+  language: string
   sidebarVisible: boolean
 }>()
 
-const { cursor, stats } = useDocument()
+const { cursor, stats, activeDocument } = useDocument()
+const languageOptions = computed(() => [
+  { value: '', label: t('自动识别') },
+  { value: 'Markdown', label: 'Markdown', divider: true },
+  { value: 'Text', label: t('纯文本') },
+  ...codeLanguages
+    .filter(({ name }) => name !== 'Markdown')
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+    .map(({ name }, index) => ({ value: name, label: name, divider: index === 0 })),
+])
 
 const emit = defineEmits<{
+  'change-language': [language: string]
   'toggle-sidebar': []
 }>()
 </script>
@@ -34,7 +49,21 @@ const emit = defineEmits<{
       >
         <PanelLeft :size="15" :stroke-width="1.7" />
       </button>
-      <span class="lume-statusbar__item">Markdown</span>
+      <SettingsSelect
+        id="document-language"
+        :key="activeDocument.id"
+        :label="t('语法模式')"
+        :trigger-label="props.language === 'Text' ? t('纯文本') : props.language"
+        :value="activeDocument.languageOverride ?? ''"
+        :options="languageOptions"
+        :container="container"
+        :search-placeholder="t('搜索语言')"
+        :max-menu-height="300"
+        compact
+        status-bar
+        searchable
+        @change="emit('change-language', $event)"
+      />
       <span class="lume-statusbar__encoding">UTF-8</span>
     </div>
 
@@ -81,9 +110,35 @@ const emit = defineEmits<{
   font-variant-numeric: tabular-nums;
 }
 
+.lume-statusbar :deep(.lume-settings-select__copy) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.lume-statusbar :deep(#document-language) {
+  min-height: 0;
+  height: 20px;
+  margin-inline: -4px;
+  padding: 0 4px;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+.lume-statusbar :deep(#document-language:hover),
+.lume-statusbar :deep(#document-language[aria-expanded='true']) {
+  color: var(--lume-accent-default);
+}
+.lume-statusbar :deep(#document-language:focus-visible) {
+  outline: 1px solid var(--lume-accent-default);
+}
+
 .lume-statusbar__encoding {
   margin-left: 6px;
-  color: var(--lume-text-tertiary);
 }
 
 .lume-statusbar__item {

@@ -6,6 +6,8 @@ import { isGitConflictPath } from '@/features/git/gitConflictPaths'
 import { openBrowserDocument, saveBrowserDocument } from '@/platform/browser/files'
 import { openDocument, selectSavePath, writeDocument } from '@/platform/tauri/files'
 
+import { codeLanguages, documentLanguage } from '@/features/editor/source/languages'
+
 export interface OpenFilesResult {
   opened: number
   rejected: Array<{ path: string; message: string }>
@@ -44,6 +46,10 @@ export async function readDroppedDocuments(paths: string[]) {
 
 export async function saveDocumentFile(
   document: {
+    languageOverride?: string
+    detectedLanguage?: string
+    editorView?: string
+    kind?: string
     content: string
     id: string
     name: string
@@ -51,20 +57,32 @@ export async function saveDocumentFile(
   },
   saveAs = false,
 ) {
+  const language = documentLanguage(document)
+  const markdown = language === 'Markdown'
+  const extension = markdown
+    ? 'md'
+    : (codeLanguages.find((item) => item.name === language)?.extensions[0] ?? 'txt')
+  const name =
+    document.kind !== 'file' && !document.name.includes('.')
+      ? document.name + '.' + extension
+      : document.name
   if (!isTauri()) {
-    saveBrowserDocument(document.content, document.name)
+    saveBrowserDocument(document.content, name)
     return {
       content: document.content,
-      name: document.name,
+      name,
       path: document.path,
       imageReplacements: new Map<string, string>(),
     }
   }
 
-  const path = await selectSavePath(document.path, document.name, saveAs)
+  const path = await selectSavePath(document.path, name, saveAs)
   if (!path) return null
   if (isGitConflictPath(path)) throw new Error(t('此文件有 Git 合并冲突，请在版本管理中解决。'))
-  const prepared = await prepareDocumentImages(document.content, path, document.id, document.path)
+  const prepared =
+    markdown && (document.kind !== 'file' || /\.(md|markdown)$/i.test(document.name))
+      ? await prepareDocumentImages(document.content, path, document.id, document.path)
+      : { content: document.content, imageReplacements: new Map<string, string>() }
   await writeDocument(path, prepared.content)
   return { ...prepared, name: path.split(/[\\/]/).pop() || document.name, path }
 }

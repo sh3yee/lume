@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="appRoot"
     class="lume-app"
     :class="{ 'lume-app--focus': focusMode }"
     :inert="gitDialogOpen && !!workspacePath"
@@ -38,23 +39,20 @@
                 </button>
               </div>
               <WysiwygPane
-                v-else-if="viewMode === 'wysiwyg'"
+                v-else-if="editorView === 'wysiwyg'"
                 ref="wysiwygPaneRef"
                 :key="activeDocumentId"
+                @code-input="enterCode"
                 @edit-source="handleEditSource"
               />
-              <div v-else class="lume-app__split-view">
-                <SourceEditor
-                  ref="sourceEditorRef"
-                  :key="activeDocumentId"
-                  :sync-ratio="splitScrollRatio"
-                  @scroll-ratio="handleSplitScrollRatio"
-                />
-                <PreviewPane
-                  :sync-ratio="splitScrollRatio"
-                  @scroll-ratio="handleSplitScrollRatio"
-                />
-              </div>
+              <TextEditor
+                v-else
+                ref="sourceEditorRef"
+                :key="activeDocumentId"
+                :initial-edit="initialEdit?.id === activeDocumentId ? initialEdit : undefined"
+                :language="editorLanguage"
+                @message="showMessage"
+              />
             </main>
           </div>
           <DocumentInspector v-if="inspectorVisible && !focusMode" />
@@ -64,7 +62,10 @@
 
     <StatusBar
       v-if="statusBarEnabled"
+      :container="appRoot"
+      :language="editorLanguage"
       :sidebar-visible="sidebarVisible && !focusMode"
+      @change-language="changeLanguage"
       @toggle-sidebar="toggleSidebar"
     />
     <CommandPalette
@@ -149,8 +150,8 @@ import TitleBar from '@components/TitleBar.vue'
 import DocumentTabs from '@components/DocumentTabs.vue'
 import DocumentInspector from '@components/DocumentInspector.vue'
 import SideBar from '@components/SideBar.vue'
-import SourceEditor from '@/features/editor/components/SourceEditor.vue'
-import PreviewPane from '@components/PreviewPane.vue'
+import TextEditor from '@/features/editor/components/TextEditor.vue'
+import { detectLanguage, documentLanguage } from '@/features/editor/source/languages'
 import WysiwygPane from '@components/WysiwygPane.vue'
 import StatusBar from '@components/StatusBar.vue'
 import SettingsDialog from '@components/SettingsDialog.vue'
@@ -194,8 +195,8 @@ import {
 
 const { viewMode, sidebarVisible, inspectorVisible, focusMode } = useLayoutPreference()
 const wysiwygPaneRef = ref<ImageCommandEditor | null>(null)
-const sourceEditorRef = ref<(ImageCommandEditor & { focus: () => void }) | null>(null)
-const splitScrollRatio = ref(0)
+const sourceEditorRef = ref<{ focus: () => void } | null>(null)
+const appRoot = ref<HTMLElement | null>(null)
 const settingsOpen = ref(false)
 const gitDialogOpen = ref(false)
 const gitCloneOpen = ref(false)
@@ -228,8 +229,10 @@ const commandPalette = useCommandPalette({
   toggleFocusMode: () => {
     focusMode.value = !focusMode.value
   },
+  shouldOfferMarkdown: () =>
+    !!activeDocument.value.detectedLanguage && editorLanguage.value !== 'Markdown',
   toggleViewMode: () => {
-    handleViewModeChange(viewMode.value === 'wysiwyg' ? 'split' : 'wysiwyg')
+    toggleEditorView()
   },
   openSettings,
   closeActiveDocument,
@@ -250,6 +253,50 @@ const {
   requestCloseDocument,
   requestCloseDocuments,
 } = useDocument()
+function changeLanguage(language: string) {
+  wysiwygPaneRef.value?.flushPendingMarkdown?.()
+  const doc = activeDocument.value
+  doc.languageOverride = language || undefined
+  delete doc.detectedLanguage
+  const mode = language || detectLanguage(doc.name, doc.content)
+  if (!language && doc.kind !== 'file' && mode !== 'Markdown') doc.detectedLanguage = mode
+  doc.editorView = mode === 'Markdown' ? 'wysiwyg' : 'source'
+}
+
+const editorLanguage = computed(() => documentLanguage(activeDocument.value))
+const editorView = computed<ViewMode>(() => {
+  const doc = activeDocument.value
+  if (editorLanguage.value !== 'Markdown') return 'source'
+  if (doc.editorView) return doc.editorView === 'wysiwyg' ? 'wysiwyg' : 'source'
+  return doc.kind === 'file' ? viewMode.value : 'wysiwyg'
+})
+const initialEdit = ref<{
+  id: string
+  before: string
+  anchor: number
+  origin?: { x: number; y: number }
+}>()
+async function enterCode(language: string, text: string, before: string, anchor: number) {
+  const doc = activeDocument.value
+  const line = document
+    .querySelector('.lume-wysiwyg-pane .ProseMirror > :first-child')
+    ?.getBoundingClientRect()
+  initialEdit.value = { id: doc.id, before, anchor, origin: line && { x: line.left, y: line.top } }
+  doc.detectedLanguage = language
+  doc.editorView = 'source'
+  useDocument().updateDocumentContent(doc.id, text)
+  await nextTick()
+  if (activeDocument.value.id === doc.id) sourceEditorRef.value?.focus()
+  initialEdit.value = undefined
+}
+function toggleEditorView() {
+  if (activeDocument.value.detectedLanguage && editorLanguage.value !== 'Markdown') {
+    changeLanguage('Markdown')
+    return
+  }
+  if (editorLanguage.value === 'Markdown')
+    handleViewModeChange(editorView.value === 'source' ? 'wysiwyg' : 'source')
+}
 const activeGitConflict = computed(() =>
   getGitConflictWorkspace(activeDocument.value?.path ?? null),
 )
@@ -260,7 +307,7 @@ const { tabsEnabled } = useTabsPreference()
 const { statusBarEnabled } = useStatusBarPreference()
 const { message: fileDropMessage, dismissMessage, showMessage, getErrorMessage } = useAppFeedback()
 const imageCommands = useImageCommands({
-  getEditor: () => (viewMode.value === 'wysiwyg' ? wysiwygPaneRef.value : sourceEditorRef.value),
+  getEditor: () => wysiwygPaneRef.value,
   onMessage: showMessage,
 })
 const { externalConflict, keepLocalChanges, reloadConflictedDocument } =
@@ -274,7 +321,7 @@ const appUpdater = provideAppUpdater(() => {
   wysiwygPaneRef.value?.flushPendingMarkdown?.()
   if (!flushDocumentSession()) throw new Error(t('无法暂存文档，已取消安装更新。'))
 })
-const { fileDragPaths } = useFileDrop(viewMode, openFilesFromPaths, showMessage, dismissMessage)
+const { fileDragPaths } = useFileDrop(editorView, openFilesFromPaths, showMessage, dismissMessage)
 const workspaceCommands = useWorkspaceCommands()
 
 const openConflictWorkspace = async () => {
@@ -291,7 +338,7 @@ const openConflictWorkspace = async () => {
 }
 
 const handleEditSource = async () => {
-  handleViewModeChange('split')
+  handleViewModeChange('source')
   await nextTick()
   sourceEditorRef.value?.focus()
 }
@@ -303,6 +350,7 @@ const handleOpenExport = () => {
 
 const handleViewModeChange = (mode: ViewMode) => {
   wysiwygPaneRef.value?.flushPendingMarkdown?.()
+  activeDocument.value.editorView = mode
   viewMode.value = mode
 }
 
@@ -326,10 +374,6 @@ function toggleSidebar() {
     return
   }
   sidebarVisible.value = !sidebarVisible.value
-}
-
-function handleSplitScrollRatio(value: number) {
-  if (Number.isFinite(value)) splitScrollRatio.value = value
 }
 
 /** 关闭应用前同步暂存，确保最后一次输入也能恢复。 */
@@ -379,7 +423,7 @@ useAppShortcuts({
   saveFileAs: () => saveCurrentFile(true),
   openExport: handleOpenExport,
   openCommandPalette: commandPalette.open,
-  toggleViewMode: () => handleViewModeChange(viewMode.value === 'wysiwyg' ? 'split' : 'wysiwyg'),
+  toggleViewMode: () => toggleEditorView(),
   toggleFocusMode: () => {
     focusMode.value = !focusMode.value
   },
@@ -397,6 +441,10 @@ useAppShortcuts({
   width: 100vw;
   overflow: hidden;
   background: var(--lume-app-background, var(--lume-bg-base));
+}
+
+.lume-app > :deep(.lume-settings-select__menu) {
+  z-index: var(--lume-z-overlay);
 }
 
 .lume-app__body {
@@ -467,25 +515,11 @@ useAppShortcuts({
   background: var(--lume-bg-surface-raised);
 }
 
-.lume-app__main :deep(.lume-wysiwyg-pane),
-.lume-app__main :deep(.lume-source-editor),
-.lume-app__main :deep(.lume-preview-pane) {
+.lume-app__main :deep(.lume-wysiwyg-pane) {
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-}
-
-.lume-app__split-view :deep(.lume-source-editor) {
-  border-right: 1px solid var(--lume-border-subtle);
-}
-
-.lume-app__split-view {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  gap: 0;
 }
 
 .lume-app--focus .lume-app__body {
@@ -524,17 +558,6 @@ useAppShortcuts({
     z-index: var(--lume-z-sticky);
     inset: 0 auto 0 0;
     box-shadow: var(--lume-shadow-lg);
-  }
-}
-
-@media (max-width: 639px) {
-  .lume-app__split-view {
-    flex-direction: column;
-  }
-
-  .lume-app__split-view :deep(.lume-source-editor) {
-    border-right: 0;
-    border-bottom: 1px solid var(--lume-border-subtle);
   }
 }
 </style>

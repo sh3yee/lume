@@ -27,6 +27,7 @@ export interface CommandPaletteActions {
   toggleSidebar: () => void
   toggleInspector: () => void
   toggleFocusMode: () => void
+  shouldOfferMarkdown: () => boolean
   toggleViewMode: () => void
   openSettings: () => void
   closeActiveDocument: () => void
@@ -45,7 +46,11 @@ export function useCommandPalette(actions: CommandPaletteActions) {
     ...(actions.cloneRepository ? [{ id: 'git-clone', label: t('克隆仓库') }] : []),
     { id: 'toggle-sidebar', label: t('切换文件栏'), hint: getShortcutHint('toggle-sidebar') },
     { id: 'toggle-inspector', label: t('切换大纲'), hint: getShortcutHint('toggle-inspector') },
-    { id: 'toggle-view-mode', label: t('切换编辑模式'), hint: getShortcutHint('toggle-view-mode') },
+    {
+      id: 'toggle-view-mode',
+      label: actions.shouldOfferMarkdown() ? t('以 Markdown 编辑') : t('切换编辑模式'),
+      hint: getShortcutHint('toggle-view-mode'),
+    },
     {
       id: 'toggle-focus-mode',
       label: t('切换专注模式'),

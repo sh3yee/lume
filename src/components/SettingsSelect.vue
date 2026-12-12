@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends string | number">
 import { t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Check, ChevronDown } from 'lucide-vue-next'
+import { Check, ChevronDown, Search } from 'lucide-vue-next'
 import { vLiquidGlass } from '@/ui/glass/directive'
 
 const MENU_MAX_HEIGHT = 224
@@ -12,17 +12,21 @@ const COMPACT_MENU_MIN_WIDTH = 184
 const props = defineProps<{
   id: string
   label: string
+  triggerLabel?: string
   labelId?: string
   description?: string
   value: T
-  options: readonly { value: T; label: string; group?: string }[]
+  options: readonly { value: T; label: string; group?: string; divider?: boolean }[]
   container: HTMLElement | null
+  statusBar?: boolean
   compact?: boolean
   disabled?: boolean
   searchable?: boolean
   searchPlaceholder?: string
   maxMenuHeight?: number
-  createOption?: (query: string) => { value: T; label: string; group?: string } | null
+  createOption?: (
+    query: string,
+  ) => { value: T; label: string; group?: string; divider?: boolean } | null
 }>()
 
 const emit = defineEmits<{
@@ -38,7 +42,23 @@ const listRef = ref<HTMLDivElement | null>(null)
 const searchRef = ref<HTMLInputElement | null>(null)
 const isOpen = ref(false)
 const activeIndex = ref(0)
+const navigating = ref(false)
+const highlightActive = computed(() => !props.statusBar || navigating.value || !!query.value)
+const pointToOption = (index: number) => {
+  navigating.value = true
+  activeIndex.value = index
+}
 const query = ref('')
+const scrolling = ref(false)
+let scrollTimer: number | undefined
+const showScrollThumb = () => {
+  if (!props.statusBar) return
+  scrolling.value = true
+  window.clearTimeout(scrollTimer)
+  scrollTimer = window.setTimeout(() => {
+    scrolling.value = false
+  }, 650)
+}
 const menuPosition = ref({
   left: '0px',
   top: '0px',
@@ -107,22 +127,44 @@ const handleOpen = async (index = Math.max(0, selectedIndex.value), initialQuery
   const originX = bounds.left + container.clientLeft
   const originY = bounds.top + container.clientTop
   const maxHeight = props.maxMenuHeight ?? MENU_MAX_HEIGHT
-  const preferredWidth = props.compact
-    ? Math.max(anchor.width, COMPACT_MENU_MIN_WIDTH)
-    : anchor.width
-  const width = Math.min(preferredWidth, Math.max(0, container.clientWidth - MENU_INSET * 2))
-  const left = Math.max(
-    MENU_INSET,
-    Math.min(anchor.left - originX, container.clientWidth - width - MENU_INSET),
-  )
-  menuPosition.value = {
-    left: `${left}px`,
-    top: `${anchor.bottom - originY + MENU_GAP}px`,
-    bottom: 'auto',
-    width: `${width}px`,
-    maxHeight: `${maxHeight}px`,
+  if (props.statusBar) {
+    const bar = trigger.closest('footer')?.getBoundingClientRect() ?? anchor
+    const labelLeft =
+      trigger.querySelector('.lume-settings-select__value')?.getBoundingClientRect().left ??
+      anchor.left
+    const width = Math.min(200, container.clientWidth - 24)
+    // 对齐文字，左侧为边框、内边距和勾选标记留出 26px。
+    const left = Math.max(
+      12,
+      Math.min(labelLeft - originX - 26, container.clientWidth - width - 12),
+    )
+    const bottom = container.clientHeight - (bar.top - originY) + 8
+    menuPosition.value = {
+      left: left + 'px',
+      top: 'auto',
+      bottom: bottom + 'px',
+      width: width + 'px',
+      maxHeight: Math.min(maxHeight, container.clientHeight - bottom - 12) + 'px',
+    }
+  } else {
+    const preferredWidth = props.compact
+      ? Math.max(anchor.width, COMPACT_MENU_MIN_WIDTH)
+      : anchor.width
+    const width = Math.min(preferredWidth, Math.max(0, container.clientWidth - MENU_INSET * 2))
+    const left = Math.max(
+      MENU_INSET,
+      Math.min(anchor.left - originX, container.clientWidth - width - MENU_INSET),
+    )
+    menuPosition.value = {
+      left: `${left}px`,
+      top: `${anchor.bottom - originY + MENU_GAP}px`,
+      bottom: 'auto',
+      width: `${width}px`,
+      maxHeight: `${maxHeight}px`,
+    }
   }
   const wasOpen = isOpen.value
+  navigating.value = false
   isOpen.value = true
   if (!wasOpen) emit('open')
   query.value = initialQuery
@@ -131,23 +173,26 @@ const handleOpen = async (index = Math.max(0, selectedIndex.value), initialQuery
   const menu = menuRef.value
   if (!menu || !isOpen.value) return
 
-  const below = Math.max(
-    0,
-    originY + container.clientHeight - MENU_INSET - anchor.bottom - MENU_GAP,
-  )
-  const above = Math.max(0, anchor.top - originY - MENU_INSET - MENU_GAP)
-  const desiredHeight = Math.min(maxHeight, menu.scrollHeight + 2)
-  const opensAbove = below < desiredHeight && above > below
-  const height = Math.min(maxHeight, opensAbove ? above : below)
+  if (!props.statusBar) {
+    const below = Math.max(
+      0,
+      originY + container.clientHeight - MENU_INSET - anchor.bottom - MENU_GAP,
+    )
+    const above = Math.max(0, anchor.top - originY - MENU_INSET - MENU_GAP)
+    const desiredHeight = Math.min(maxHeight, menu.scrollHeight + 2)
+    const opensAbove = below < desiredHeight && above > below
+    const height = Math.min(maxHeight, opensAbove ? above : below)
 
-  menuPosition.value = {
-    left: `${left}px`,
-    top: opensAbove ? 'auto' : `${anchor.bottom - originY + MENU_GAP}px`,
-    bottom: opensAbove ? `${container.clientHeight - (anchor.top - originY) + MENU_GAP}px` : 'auto',
-    width: `${width}px`,
-    maxHeight: `${height}px`,
+    menuPosition.value = {
+      ...menuPosition.value,
+      top: opensAbove ? 'auto' : `${anchor.bottom - originY + MENU_GAP}px`,
+      bottom: opensAbove
+        ? `${container.clientHeight - (anchor.top - originY) + MENU_GAP}px`
+        : 'auto',
+      maxHeight: `${height}px`,
+    }
+    await nextTick()
   }
-  await nextTick()
   if (!isOpen.value) return
   searchRef.value?.focus()
   scrollToActiveOption()
@@ -232,6 +277,7 @@ const handleSearchKeydown = (event: KeyboardEvent) => {
     return
   }
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  navigating.value = true
   event.preventDefault()
   event.stopPropagation()
   activeIndex.value = Math.max(
@@ -318,6 +364,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.clearTimeout(scrollTimer)
   props.container?.removeEventListener('close', handleClose)
   document.removeEventListener('pointerdown', handleOutsidePointerDown)
   document.removeEventListener('focusin', handleFocusIn)
@@ -354,79 +401,105 @@ onBeforeUnmount(() => {
       @keydown="handleKeydown"
     >
       <span class="lume-settings-select__value" :title="compact ? selectedLabel : undefined">
-        {{ selectedLabel }}
+        {{ triggerLabel ?? selectedLabel }}
       </span>
-      <ChevronDown :size="14" aria-hidden="true" />
+      <ChevronDown v-if="!statusBar" :size="14" aria-hidden="true" />
     </button>
-    <Teleport v-if="isOpen && container" :to="container">
-      <div
-        ref="menuRef"
-        v-liquid-glass="!compact"
-        class="lume-settings-select__menu"
-        :class="{ 'lume-settings-select__menu--compact': compact }"
-        :style="menuPosition"
-        @keydown="handleMenuKeydown"
-      >
-        <div v-if="searchable" class="lume-settings-select__search">
-          <input
-            ref="searchRef"
-            v-model="query"
-            class="lume-settings-select__search-input"
-            type="text"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded="true"
-            :aria-label="t('搜索{0}', label)"
-            :aria-controls="`${id}-listbox`"
-            :aria-activedescendant="activeDescendant"
-            :placeholder="searchPlaceholder ?? t('搜索选项')"
-            @keydown="handleSearchKeydown"
-          />
-        </div>
+    <Teleport v-if="container && (statusBar || isOpen)" :to="container">
+      <Transition name="language-menu" :css="!!statusBar">
         <div
-          :id="`${id}-listbox`"
-          ref="listRef"
-          class="lume-settings-select__list"
-          role="listbox"
-          tabindex="-1"
-          :aria-labelledby="labelId ?? `${id}-label`"
+          v-if="isOpen"
+          ref="menuRef"
+          v-liquid-glass="!compact || statusBar"
+          class="lume-settings-select__menu"
+          :class="{
+            'lume-settings-select__menu--compact': compact && !statusBar,
+            'lume-settings-select__menu--status': statusBar,
+          }"
+          :style="menuPosition"
+          @contextmenu.prevent
+          @keydown="handleMenuKeydown"
         >
-          <template v-for="(option, index) in filteredOptions" :key="`${option.value}-${index}`">
-            <div
-              v-if="option.group && option.group !== filteredOptions[index - 1]?.group"
-              class="lume-settings-select__group"
-              role="presentation"
-            >
-              {{ option.group }}
-            </div>
-            <button
-              :id="`${id}-option-${index}`"
-              :data-option-index="index"
-              class="lume-settings-select__option"
-              :class="{ 'lume-settings-select__option--active': activeIndex === index }"
-              type="button"
-              role="option"
-              tabindex="-1"
-              :aria-selected="option.value === value"
-              :title="compact ? option.label : undefined"
-              @pointerdown.prevent
-              @pointermove="activeIndex = index"
-              @click="handleSelect(index)"
-            >
-              <slot name="option" :option="option" :active="activeIndex === index">
-                <span>{{ option.label }}</span>
-              </slot>
-              <Check v-if="option.value === value" :size="14" aria-hidden="true" />
-            </button>
-          </template>
+          <div v-if="searchable" class="lume-settings-select__search">
+            <Search v-if="statusBar" :size="14" :stroke-width="1.8" aria-hidden="true" />
+            <input
+              ref="searchRef"
+              v-model="query"
+              class="lume-settings-select__search-input"
+              type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="true"
+              :aria-label="t('搜索{0}', label)"
+              :aria-controls="`${id}-listbox`"
+              :aria-activedescendant="activeDescendant"
+              :placeholder="searchPlaceholder ?? t('搜索选项')"
+              @keydown="handleSearchKeydown"
+            />
+          </div>
+          <div
+            :id="`${id}-listbox`"
+            ref="listRef"
+            class="lume-settings-select__list"
+            :class="{ 'is-scrolling': scrolling }"
+            role="listbox"
+            tabindex="-1"
+            :aria-labelledby="labelId ?? `${id}-label`"
+            @scroll="showScrollThumb"
+          >
+            <template v-for="(option, index) in filteredOptions" :key="`${option.value}-${index}`">
+              <div
+                v-if="option.group && option.group !== filteredOptions[index - 1]?.group"
+                class="lume-settings-select__group"
+                role="presentation"
+              >
+                {{ option.group }}
+              </div>
+              <div
+                v-if="option.divider && index && !query.trim()"
+                class="language-divider"
+                role="presentation"
+              />
+              <button
+                :id="`${id}-option-${index}`"
+                :data-option-index="index"
+                class="lume-settings-select__option"
+                :class="{ 'lume-settings-select__option--active': highlightActive && activeIndex === index }"
+                type="button"
+                role="option"
+                tabindex="-1"
+                :aria-selected="option.value === value"
+                :title="compact ? option.label : undefined"
+                @pointerdown.prevent
+                @pointermove="pointToOption(index)"
+                @click="handleSelect(index)"
+              >
+                <Check
+                  v-if="statusBar && option.value === value"
+                  class="language-check"
+                  :size="14"
+                  aria-hidden="true"
+                />
+                <slot name="option" :option="option" :active="activeIndex === index">
+                  <span>{{ option.label }}</span>
+                </slot>
+                <span
+                  v-if="statusBar && !value && option.value === value"
+                  class="language-detected"
+                  >{{ triggerLabel }}</span
+                >
+                <Check v-if="!statusBar && option.value === value" :size="14" aria-hidden="true" />
+              </button>
+            </template>
+          </div>
+          <p v-if="filteredOptions.length === 0" class="lume-settings-select__empty">
+            {{ t('没有匹配的选项') }}
+          </p>
+          <div v-if="$slots.footer" class="lume-settings-select__footer">
+            <slot name="footer" />
+          </div>
         </div>
-        <p v-if="filteredOptions.length === 0" class="lume-settings-select__empty">
-          {{ t('没有匹配的选项') }}
-        </p>
-        <div v-if="$slots.footer" class="lume-settings-select__footer">
-          <slot name="footer" />
-        </div>
-      </div>
+      </Transition>
     </Teleport>
   </div>
 </template>
@@ -655,6 +728,95 @@ onBeforeUnmount(() => {
 .lume-settings-select__menu--compact .lume-settings-select__option--active,
 .lume-settings-select__menu--compact .lume-settings-select__option:hover {
   background: var(--lume-accent-subtle);
+}
+
+.lume-settings-select__menu--status {
+  padding: 6px;
+  border-radius: 14px;
+  transform-origin: 26px bottom;
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .lume-settings-select__menu--status {
+      background-color: color-mix(in srgb, var(--lume-bg-overlay) 68%, transparent);
+      backdrop-filter: var(--lume-glass-filter, blur(0px)) blur(24px) saturate(145%);
+    }
+  }
+}
+.lume-settings-select__menu--status .lume-settings-select__option {
+  position: relative;
+  padding: 4px 8px 4px 19px;
+  min-height: 28px;
+  gap: 6px;
+  color: var(--lume-text-primary);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+.language-check {
+  position: absolute;
+  left: 2px;
+  color: var(--lume-accent-default);
+}
+.language-detected {
+  color: var(--lume-text-tertiary);
+  font-size: var(--lume-font-size-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.language-divider {
+  height: 1px;
+  margin: 4px 7px;
+  background: var(--lume-border-default);
+}
+.lume-settings-select__menu--status .lume-settings-select__option--active {
+  background: #2168e0;
+  color: white;
+}
+.lume-settings-select__option--active :is(.language-check, .language-detected) {
+  color: inherit;
+}
+.lume-settings-select__menu--status .lume-settings-select__search {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 2px 4px;
+  margin-bottom: 4px;
+  color: var(--lume-text-tertiary);
+}
+.lume-settings-select__menu--status .lume-settings-select__search-input {
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  caret-color: var(--lume-accent-default);
+}
+.lume-settings-select__menu--status .lume-settings-select__list {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.lume-settings-select__menu--status .is-scrolling {
+  scrollbar-color: var(--lume-border-strong) transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .language-menu-enter-active {
+    transition:
+      opacity 160ms ease-out,
+      transform 160ms cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .language-menu-enter-from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  .language-menu-leave-active {
+    pointer-events: none;
+    transition: opacity 100ms ease-in;
+  }
+  .language-menu-leave-to {
+    opacity: 0;
+  }
 }
 
 .lume-settings-select__menu--compact .lume-settings-select__option > span {

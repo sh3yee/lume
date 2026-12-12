@@ -6,6 +6,7 @@
  * 编辑器负责 Markdown 快捷输入、选区、撤销历史和输入法兼容，
  * 组件只负责与 useDocument 同步 Markdown 和光标状态。
  */
+import { detectLanguage } from '@/features/editor/source/languages'
 import { language, t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check } from 'lucide-vue-next'
@@ -54,7 +55,10 @@ interface NativeImageDropDetail {
   y: number
 }
 
-const emit = defineEmits<{ editSource: [] }>()
+const emit = defineEmits<{
+  editSource: []
+  codeInput: [language: string, text: string, before: string, anchor: number]
+}>()
 
 const {
   activeDocument,
@@ -186,8 +190,32 @@ const selectionControls = useSelectionToolbar({
 })
 const { toolbar: selectionToolbar } = selectionControls
 
+let transferringCode = false
+
+function canBecomeCode() {
+  const doc = activeDocument.value
+  return (
+    doc.id === boundDocumentId &&
+    !doc.path &&
+    (doc.kind === 'draft' || doc.kind === 'placeholder') &&
+    !doc.languageOverride && doc.detectedLanguage !== 'Markdown'
+  )
+}
+
+function transferCode(language: string, text: string, before: string, anchor: number) {
+  transferringCode = true
+  emit('codeInput', language, text, before, anchor)
+}
+
+function handleDraftCodePaste(event: Event) {
+  if (!canBecomeCode()) return
+  const { language, text } = (event as CustomEvent<{ language: string; text: string }>).detail
+  event.preventDefault()
+  transferCode(language, text, '', text.length)
+}
+
 const synchronizeMarkdown = (markdown: string, view: EditorView | null) => {
-  if (disposed) return
+  if (disposed || transferringCode) return
   // 撤销回加载时的文档结构后恢复原文，避免序列化格式差异被当作未保存修改。
   const nextMarkdown =
     sourceDocument && view?.state.doc.eq(sourceDocument.doc) ? sourceDocument.markdown : markdown
@@ -201,6 +229,7 @@ const synchronizeMarkdown = (markdown: string, view: EditorView | null) => {
 }
 
 const flushPendingMarkdown = () => {
+  if (transferringCode) return
   const markdown = getPendingEditorMarkdown(editor, synchronizedDoc)
   if (markdown === null) return
   editor?.action((ctx) => synchronizeMarkdown(markdown, ctx.get(editorViewCtx)))
@@ -434,6 +463,27 @@ onMounted(async () => {
         // 在防抖写回之前记录编辑，保护读取期间输入后又撤销的草稿。
         if (changed && boundDocumentId) markDocumentEdited(boundDocumentId)
       }
+      const paragraph = view.state.doc.firstChild
+      if (
+        !transferringCode &&
+        editor &&
+        observedDoc &&
+        !observedDoc.eq(view.state.doc) &&
+        !view.composing &&
+        canBecomeCode() &&
+        view.state.doc.childCount === 1 &&
+        paragraph?.type.name === 'paragraph' &&
+        paragraph.childCount === 1 &&
+        paragraph.firstChild?.isText &&
+        !paragraph.firstChild.marks.length &&
+        observedDoc.childCount === 1 &&
+        observedDoc.firstChild?.type.name === 'paragraph'
+      ) {
+        const text = paragraph.textContent
+        const language = detectLanguage('', text)
+        if (language !== 'Markdown')
+          transferCode(language, text, observedDoc.textContent, view.state.selection.head - 1)
+      }
       observedDoc = view.state.doc
       invalidateMenuTarget(view)
       selectionControls.schedule(view)
@@ -498,6 +548,13 @@ onMounted(async () => {
     sourceDocument = null
     replaceEditorMarkdown(editor, content.value)
   }
+
+  if (
+    activeDocument.value.id === boundDocumentId &&
+    !content.value &&
+    (document.activeElement === document.body || !document.activeElement)
+  )
+    editor.action((ctx) => ctx.get(editorViewCtx).focus())
 
   window.addEventListener('pointerdown', handleWindowPointerDown)
   window.addEventListener('blur', handleWindowResize)
@@ -566,6 +623,7 @@ onBeforeUnmount(() => {
     <div
       ref="editorRef"
       class="lume-wysiwyg-pane__content lume-markdown-content"
+      @lume:draft-code-paste="handleDraftCodePaste"
       @contextmenu.prevent="openContextMenu"
     ></div>
 

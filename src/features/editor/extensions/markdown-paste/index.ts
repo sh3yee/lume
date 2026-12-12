@@ -2,6 +2,7 @@ import { parserCtx, schemaCtx, type Editor } from '@milkdown/kit/core'
 import { DOMParser, DOMSerializer } from '@milkdown/kit/prose/model'
 import { Plugin } from '@milkdown/kit/prose/state'
 import { $prose } from '@milkdown/kit/utils'
+import { detectLanguage } from '../../source/languages'
 import { parseWithFootnoteContext } from '../footnotes/references'
 
 const BLOCK_MARKDOWN_PATTERNS = [
@@ -83,9 +84,35 @@ const markdownPastePlugin = $prose((ctx) => {
         const clipboard = event.clipboardData
         if (!clipboard || clipboard.files.length > 0) return false
 
-        const source = clipboard.getData('text/plain').replace(/\r\n?/g, '\n')
-        if (!isMarkdownSource(source) || view.state.selection.$from.parent.type.spec.code)
-          return false
+        if (view.state.selection.$from.parent.type.spec.code) return false
+        const text = clipboard.getData('text/plain')
+        const source = text.replace(/\r\n?/g, '\n')
+        const language = detectLanguage('', source)
+        if (language !== 'Markdown') {
+          const { doc, schema, tr } = view.state
+          event.preventDefault()
+          if (
+            doc.childCount === 1 &&
+            doc.firstChild?.type.name === 'paragraph' &&
+            !doc.firstChild.content.size
+          ) {
+            const request = new CustomEvent('lume:draft-code-paste', {
+              bubbles: true,
+              cancelable: true,
+              detail: { language, text },
+            })
+            if (!view.dom.dispatchEvent(request)) return true
+          }
+          const block = schema.nodes.code_block.create(
+            { language: language.toLowerCase() },
+            schema.text(source),
+          )
+          view.dispatch(
+            tr.replaceSelectionWith(block, false).setMeta('uiEvent', 'paste').scrollIntoView(),
+          )
+          return true
+        }
+        if (!isMarkdownSource(source)) return false
 
         const doc = parseWithFootnoteContext(source, view.state.doc, ctx.get(parserCtx))
         const schema = ctx.get(schemaCtx)

@@ -12,7 +12,7 @@ import { startupFilePaths, onOpenFileRequest } from '@/platform/tauri/system'
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ico'])
 
 export function useFileDrop(
-  viewMode: Ref<'wysiwyg' | 'split'>,
+  viewMode: Ref<'wysiwyg' | 'source'>,
   openFilesFromPaths: (paths: string[]) => Promise<{
     opened: number
     rejected: Array<{ path: string; message: string }>
@@ -62,7 +62,7 @@ export function useFileDrop(
     if (event.type === 'drop') {
       const point = getDropPoint(event.position)
       const editorBounds = document
-        .querySelector(viewMode.value === 'wysiwyg' ? '.lume-wysiwyg-pane' : '.lume-source-editor')
+        .querySelector(viewMode.value === 'wysiwyg' ? '.lume-wysiwyg-pane' : '.text-editor')
         ?.getBoundingClientRect()
       const droppedInEditor =
         editorBounds &&
@@ -70,7 +70,8 @@ export function useFileDrop(
         point.x <= editorBounds.right &&
         point.y >= editorBounds.top &&
         point.y <= editorBounds.bottom
-      const imagePaths = droppedInEditor ? event.paths.filter(isImagePath) : []
+      const imagePaths =
+        droppedInEditor && viewMode.value === 'wysiwyg' ? event.paths.filter(isImagePath) : []
       const otherPaths = event.paths.filter((path) => !imagePaths.includes(path))
 
       fileDragPaths.value = []

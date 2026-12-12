@@ -44,7 +44,7 @@ import FontSelect from './FontSelect.vue'
 import SettingsSelect from './SettingsSelect.vue'
 import ShortcutSettings from './ShortcutSettings.vue'
 
-type ViewMode = 'wysiwyg' | 'split'
+import type { ViewMode } from '@/app/preferences/useLayoutPreference'
 type WritingWidth = 'compact' | 'comfortable' | 'wide'
 type SettingsCategory =
   'general' | 'editor' | 'markdown' | 'appearance' | 'images' | 'git' | 'shortcuts' | 'about'
@@ -127,7 +127,7 @@ const markdownSettingsGroups = computed<MarkdownSettingsGroup[]>(() => [
   {
     id: 'math-diagrams',
     label: t('公式和图表'),
-    hint: t('行内公式可嵌入正文；Mermaid 图表在分栏预览中显示。'),
+    hint: t('行内公式可嵌入正文。'),
     extensions: [
       { id: 'inlineMath', label: t('行内公式'), description: t('使用 $x^2$ 在文字中插入公式。') },
       {
@@ -330,18 +330,18 @@ onBeforeUnmount(() => dialogRef.value?.close())
 
               <button
                 class="lume-settings__option"
-                :class="{ 'lume-settings__option--active': viewMode === 'split' }"
+                :class="{ 'lume-settings__option--active': viewMode === 'source' }"
                 type="button"
                 role="radio"
-                :aria-checked="viewMode === 'split'"
-                @click="emit('update:view-mode', 'split')"
+                :aria-checked="viewMode === 'source'"
+                @click="emit('update:view-mode', 'source')"
               >
                 <span class="lume-settings__option-icon">
-                  <Columns2 :size="19" :stroke-width="1.6" />
+                  <Braces :size="19" :stroke-width="1.6" />
                 </span>
                 <span class="lume-settings__option-copy">
-                  <strong>{{ t('分栏预览') }}</strong>
-                  <small>{{ t('同时查看 Markdown 源码与渲染结果') }}</small>
+                  <strong>{{ t('源码') }}</strong>
+                  <small>{{ t('直接编辑 Markdown 源码') }}</small>
                 </span>
                 <span class="lume-settings__check"></span>
               </button>

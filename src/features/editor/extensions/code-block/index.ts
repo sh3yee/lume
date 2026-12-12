@@ -2,7 +2,7 @@ import { t } from '@/app/i18n'
 import { type Editor } from '@milkdown/kit/core'
 import { CodeMirrorBlock, codeBlockConfig } from '@milkdown/components/code-block'
 import { defaultKeymap, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { LanguageDescription, syntaxHighlighting } from '@codemirror/language'
+import { syntaxHighlighting } from '@codemirror/language'
 import { EditorView as CodeMirrorView, keymap } from '@codemirror/view'
 import { EditorState as CodeMirrorState } from '@codemirror/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
@@ -14,84 +14,10 @@ import { preservedCodeSchema } from '../../wysiwyg/codeSchema'
 import { getShortcutCommand } from '../../wysiwyg/editorInteraction'
 import { codeBlockHighlightStyle, codeBlockPreviewThemes } from './theme'
 
+import { codeLanguages } from '../../source/languages'
+
 let highlightSequence = 0
 const highlightRevisions = new WeakMap<HTMLElement, number>()
-
-const codeLanguages = [
-  LanguageDescription.of({
-    name: 'JavaScript',
-    alias: ['javascript', 'js', 'jsx'],
-    extensions: ['js', 'jsx', 'mjs', 'cjs'],
-    load: async () => (await import('@codemirror/lang-javascript')).javascript({ jsx: true }),
-  }),
-  LanguageDescription.of({
-    name: 'TypeScript',
-    alias: ['typescript', 'ts', 'tsx'],
-    extensions: ['ts', 'tsx', 'mts', 'cts'],
-    load: async () =>
-      (await import('@codemirror/lang-javascript')).javascript({ jsx: true, typescript: true }),
-  }),
-  LanguageDescription.of({
-    name: 'HTML',
-    alias: ['html', 'htm'],
-    extensions: ['html', 'htm'],
-    load: async () => (await import('@codemirror/lang-html')).html(),
-  }),
-  LanguageDescription.of({
-    name: 'CSS',
-    alias: ['css'],
-    extensions: ['css'],
-    load: async () => (await import('@codemirror/lang-css')).css(),
-  }),
-  LanguageDescription.of({
-    name: 'JSON',
-    alias: ['json', 'jsonc'],
-    extensions: ['json', 'jsonc'],
-    load: async () => (await import('@codemirror/lang-json')).json(),
-  }),
-  LanguageDescription.of({
-    name: 'Markdown',
-    alias: ['markdown', 'md'],
-    extensions: ['md', 'markdown'],
-    load: async () => (await import('@codemirror/lang-markdown')).markdown(),
-  }),
-  LanguageDescription.of({
-    name: 'Python',
-    alias: ['python', 'py'],
-    extensions: ['py'],
-    load: async () => (await import('@codemirror/lang-python')).python(),
-  }),
-  LanguageDescription.of({
-    name: 'Rust',
-    alias: ['rust', 'rs'],
-    extensions: ['rs'],
-    load: async () => (await import('@codemirror/lang-rust')).rust(),
-  }),
-  LanguageDescription.of({
-    name: 'Java',
-    alias: ['java'],
-    extensions: ['java'],
-    load: async () => (await import('@codemirror/lang-java')).java(),
-  }),
-  LanguageDescription.of({
-    name: 'C++',
-    alias: ['c', 'cpp', 'c++', 'cc', 'cxx'],
-    extensions: ['c', 'h', 'cpp', 'hpp', 'cc', 'cxx'],
-    load: async () => (await import('@codemirror/lang-cpp')).cpp(),
-  }),
-  LanguageDescription.of({
-    name: 'Go',
-    alias: ['go', 'golang'],
-    extensions: ['go'],
-    load: async () => (await import('@codemirror/lang-go')).go(),
-  }),
-  LanguageDescription.of({
-    name: 'SQL',
-    alias: ['sql'],
-    extensions: ['sql'],
-    load: async () => (await import('@codemirror/lang-sql')).sql(),
-  }),
-]
 
 const createEagerCodeBlockView = (onViewUpdate?: (view: EditorView) => void) =>
   $view(codeBlockSchema.node, (ctx) => {

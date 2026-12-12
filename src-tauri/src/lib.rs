@@ -46,16 +46,7 @@ where
     I: IntoIterator<Item = String>,
 {
     args.into_iter()
-        .filter(|path| {
-            matches!(
-                Path::new(path)
-                    .extension()
-                    .and_then(|value| value.to_str())
-                    .map(str::to_ascii_lowercase)
-                    .as_deref(),
-                Some("md" | "markdown")
-            )
-        })
+        .filter(|path| services::workspace_scanner::is_text_path(Path::new(path)))
         .collect()
 }
 

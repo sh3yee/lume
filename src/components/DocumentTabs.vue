@@ -4,6 +4,7 @@
  *
  * 展示所有已打开文档，支持切换、关闭、新建和打开文件。
  */
+import { isTextPath } from '@/features/files/textFiles'
 import { t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { vLiquidGlass } from '@/ui/glass/directive'
@@ -70,12 +71,12 @@ const contextDocumentIndex = computed(() =>
 const canCloseOtherDocuments = computed(() => documents.value.length > 1)
 const canCloseLeftDocuments = computed(() => contextDocumentIndex.value > 0)
 const markdownDropPaths = computed(() =>
-  props.fileDropPaths.filter((path) => /\.(md|markdown)$/i.test(path)),
+  props.fileDropPaths.filter(isTextPath),
 )
 const fileDropLabel = computed(() => {
   if (markdownDropPaths.value.length === 0) return null
   if (markdownDropPaths.value.length > 1) {
-    return t('{0} 个 Markdown', markdownDropPaths.value.length)
+    return t('{0} 个文件', markdownDropPaths.value.length)
   }
   return markdownDropPaths.value[0].split(/[\\/]/).pop() || 'Markdown'
 })

@@ -217,7 +217,7 @@ async function confirmCreate() {
   const directory = contextDirectoryPath.value
   let name = createName.value.trim()
   if (!directory || !name || !createKind.value) return
-  if (createKind.value === 'file' && !/\.(md|markdown)$/i.test(name)) name += '.md'
+  if (createKind.value === 'file' && !name.includes('.')) name += '.md'
 
   const kind = createKind.value
   const path = await createWorkspaceEntry(directory, name, kind === 'directory')

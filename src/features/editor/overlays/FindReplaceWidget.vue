@@ -2,18 +2,44 @@
 /** 查找替换浮层：管理输入、焦点和键盘交互，不直接依赖编辑器内核。 */
 import { t } from '@/app/i18n'
 import { vLiquidGlass } from '@/ui/glass/directive'
-import { nextTick, ref, shallowRef, useId } from 'vue'
-import { ChevronDown, ChevronRight, ChevronUp, Replace, ReplaceAll, X } from 'lucide-vue-next'
+import { computed, nextTick, ref, shallowRef, useId } from 'vue'
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Replace,
+  ReplaceAll,
+  CaseSensitive,
+  WholeWord,
+  Regex,
+  X,
+} from 'lucide-vue-next'
 
 const replacementRowId = useId()
+const options = [
+  { key: 'caseSensitive', label: '区分大小写', icon: CaseSensitive },
+  { key: 'wholeWord', label: '全词匹配', icon: WholeWord },
+  { key: 'regexp', label: '正则表达式', icon: Regex },
+] as const
 
-defineProps<{
+const props = defineProps<{
   activeIndex: number
   matchCount: number
+  codeQuery?: {
+    search: string
+    replace: string
+    caseSensitive: boolean
+    wholeWord: boolean
+    regexp: boolean
+    valid: boolean
+  }
+  truncated?: boolean
 }>()
 
 const emit = defineEmits<{
   close: []
+  toggle: [option: 'caseSensitive' | 'wholeWord' | 'regexp']
+  replacement: [value: string]
   find: [query: string]
   move: [direction: 1 | -1, query: string]
   replace: [query: string, replacement: string]
@@ -22,9 +48,16 @@ const emit = defineEmits<{
 
 const findInput = ref<HTMLInputElement | null>(null)
 const replacementInput = ref<HTMLInputElement | null>(null)
-const query = ref('')
-const replacement = ref('')
+const query = ref(props.codeQuery?.search ?? '')
+const replacement = ref(props.codeQuery?.replace ?? '')
 const replacementExpanded = shallowRef(false)
+
+const countLabel = computed(() => {
+  if (props.codeQuery?.valid === false) return t('正则无效')
+  if (props.truncated) return '10000+'
+  if (props.activeIndex < 0 && props.matchCount) return t('共 {0} 处', props.matchCount)
+  return props.matchCount ? props.activeIndex + 1 + '/' + props.matchCount : '0/0'
+})
 
 function focus(select = false) {
   void nextTick(() => {
@@ -45,7 +78,9 @@ function handleKeydown(event: KeyboardEvent) {
   if (event.isComposing) return
   if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
     event.preventDefault()
-    emit('move', event.shiftKey ? -1 : 1, query.value)
+    if (props.codeQuery && event.target === replacementInput.value)
+      emit('replace', query.value, replacement.value)
+    else emit('move', event.shiftKey ? -1 : 1, query.value)
     return
   }
   if (event.key === 'Escape') {
@@ -54,11 +89,27 @@ function handleKeydown(event: KeyboardEvent) {
   }
 }
 
-defineExpose({ focus })
+function showReplace() {
+  replacementExpanded.value = true
+  focus(true)
+}
+
+defineExpose({
+  focus,
+  showReplace,
+  setQuery: (text: string) => {
+    query.value = text
+  },
+})
 </script>
 
 <template>
-  <div v-liquid-glass class="lume-find-replace" @keydown="handleKeydown">
+  <div
+    v-liquid-glass
+    class="lume-find-replace"
+    :class="{ 'lume-find-replace--code': codeQuery }"
+    @keydown="handleKeydown"
+  >
     <div class="lume-find-replace__row">
       <button
         type="button"
@@ -75,6 +126,8 @@ defineExpose({ focus })
         <input
           ref="findInput"
           v-model="query"
+          :main-field="codeQuery ? 'true' : undefined"
+          :aria-invalid="!!query && codeQuery?.valid === false"
           class="lume-find-replace__input"
           type="text"
           :placeholder="t('查找')"
@@ -82,8 +135,21 @@ defineExpose({ focus })
           @input="emit('find', query)"
         />
         <span v-if="query" class="lume-find-replace__count" role="status">
-          {{ matchCount > 0 ? `${activeIndex + 1}/${matchCount}` : '0/0' }}
+          {{ countLabel }}
         </span>
+        <div v-if="codeQuery" class="lume-find-replace__options">
+          <button
+            v-for="option in options"
+            :key="option.key"
+            type="button"
+            :title="t(option.label)"
+            :aria-label="t(option.label)"
+            :aria-pressed="codeQuery[option.key]"
+            @click="emit('toggle', option.key)"
+          >
+            <component :is="option.icon" :size="15" />
+          </button>
+        </div>
       </div>
       <button
         type="button"
@@ -120,12 +186,13 @@ defineExpose({ focus })
           type="text"
           :placeholder="t('替换')"
           :aria-label="t('替换')"
+          @input="emit('replacement', replacement)"
         />
       </div>
       <button
         type="button"
-        :title="t('替换')"
-        :aria-label="t('替换')"
+        :title="t('替换当前匹配')"
+        :aria-label="t('替换当前匹配')"
         :disabled="matchCount === 0"
         @click="emit('replace', query, replacement)"
       >
@@ -257,10 +324,49 @@ defineExpose({ focus })
 }
 
 .lume-find-replace button:disabled {
-  color: var(--lume-text-disabled);
+  color: var(--lume-text-disabled, var(--lume-text-tertiary));
+  opacity: 0.55;
 }
 
 .lume-find-replace svg {
   flex: none;
+}
+
+.lume-find-replace--code {
+  width: min(304px, calc(100% - 28px));
+  background-color: color-mix(in srgb, var(--lume-bg-overlay) 80%, transparent);
+  backdrop-filter: var(--lume-glass-filter, blur(0px)) blur(20px) saturate(140%);
+}
+.lume-find-replace__options {
+  display: flex;
+  padding-right: 2px;
+}
+.lume-find-replace__options button {
+  width: 20px;
+  height: 22px;
+  border-radius: 4px;
+}
+.lume-find-replace--code button[aria-pressed='true'] {
+  color: var(--lume-accent-default);
+  background: var(--lume-accent-subtle);
+}
+.lume-find-replace--code .lume-find-replace__field:has([aria-invalid='true']) {
+  border-color: var(--lume-code-invalid);
+}
+@container (max-width: 320px) {
+  .lume-find-replace--code .lume-find-replace__field:has([main-field]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+  }
+  .lume-find-replace--code [main-field] {
+    width: 100%;
+    height: 26px;
+  }
+  .lume-find-replace__options {
+    grid-column: 1 / -1;
+    justify-self: end;
+    padding-bottom: 2px;
+  }
 }
 </style>

@@ -1,7 +1,7 @@
 import { reactive, toRefs, watch } from 'vue'
 import { readPreference, savePreference } from './preferenceStorage'
 
-export type ViewMode = 'wysiwyg' | 'split'
+export type ViewMode = 'wysiwyg' | 'source'
 
 interface LayoutPreference {
   sidebarVisible: boolean
@@ -36,7 +36,7 @@ const layout = reactive<LayoutPreference>({
   sidebarVisible: saved.sidebarVisible === true,
   inspectorVisible: saved.inspectorVisible === true,
   focusMode: saved.focusMode === true,
-  viewMode: saved.viewMode === 'split' ? 'split' : 'wysiwyg',
+  viewMode: saved.viewMode === 'source' || saved.viewMode === 'split' ? 'source' : 'wysiwyg',
   sidebarWidth: readPanelWidth(saved.sidebarWidth, 200),
   inspectorWidth: readPanelWidth(saved.inspectorWidth, 180),
   inspectorPanel: saved.inspectorPanel === 'stats' ? 'stats' : 'outline',
