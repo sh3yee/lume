@@ -13,7 +13,14 @@ import { useFileOps } from '@composables/useFileOps'
 import { revealFileInFolder } from '@/platform/tauri/files'
 import { getShortcutHint } from '@/app/preferences/useShortcutPreference'
 
+type TabDensity = 'normal' | 'compact' | 'tight' | 'icon'
+
 const DRAG_THRESHOLD = 4
+const MIN_DRAG_SPACE = 32
+const NEW_BUTTON_RESERVE = 34
+const TAB_DENSITY_NORMAL_MIN = 104
+const TAB_DENSITY_COMPACT_MIN = 68
+const TAB_DENSITY_TIGHT_MIN = 44
 
 const props = withDefaults(
   defineProps<{
@@ -40,6 +47,7 @@ const dropPosition = ref<DocumentDropPosition | null>(null)
 const dragOffsetX = ref(0)
 const draggedTabWidth = ref(0)
 const tabList = ref<HTMLElement | null>(null)
+const tabDensity = ref<TabDensity>('normal')
 const contextMenu = ref<HTMLElement | null>(null)
 const contextDocument = ref<OpenDocument | null>(null)
 const contextMenuPosition = ref({ x: 0, y: 0 })
@@ -77,6 +85,51 @@ const fileDropLabel = computed(() => {
   }
   return markdownDropPaths.value[0].split(/[\\/]/).pop() || 'Markdown'
 })
+
+const updateTabDensity = () => {
+  const count = documents.value.length
+  if (count <= 1) {
+    tabDensity.value = 'normal'
+    return
+  }
+
+  const list = tabList.value
+  const titlebar = list?.closest<HTMLElement>('.lume-titlebar')
+  if (!titlebar) {
+    tabDensity.value = 'normal'
+    return
+  }
+
+  let fixedWidth = MIN_DRAG_SPACE + NEW_BUTTON_RESERVE
+  const titlebarStyle = window.getComputedStyle(titlebar)
+  fixedWidth +=
+    (Number.parseFloat(titlebarStyle.paddingLeft) || 0) +
+    (Number.parseFloat(titlebarStyle.paddingRight) || 0)
+
+  for (const child of Array.from(titlebar.children)) {
+    if (!(child instanceof HTMLElement)) continue
+    if (
+      child.classList.contains('lume-titlebar__documents') ||
+      child.classList.contains('lume-titlebar__drag-space')
+    ) {
+      continue
+    }
+    fixedWidth += child.getBoundingClientRect().width
+  }
+
+  const available = Math.max(0, titlebar.clientWidth - fixedWidth)
+  const averageWidth = available / count
+
+  if (averageWidth >= TAB_DENSITY_NORMAL_MIN) tabDensity.value = 'normal'
+  else if (averageWidth >= TAB_DENSITY_COMPACT_MIN) tabDensity.value = 'compact'
+  else if (averageWidth >= TAB_DENSITY_TIGHT_MIN) tabDensity.value = 'tight'
+  else tabDensity.value = 'icon'
+}
+
+const syncTabLayout = () => {
+  updateTabDensity()
+  keepActiveTabVisible()
+}
 
 const getTabElement = (documentId: string) =>
   Array.from(tabList.value?.querySelectorAll<HTMLElement>('.lume-tabs__tab') ?? []).find(
@@ -386,12 +439,13 @@ function handlePointerUp(event: PointerEvent) {
 
 watch(
   [activeDocumentId, () => documents.value.map((document) => document.id)],
-  keepActiveTabVisible,
+  syncTabLayout,
   { flush: 'post' },
 )
 
 watch(fileDropLabel, async (label) => {
   await nextTick()
+  updateTabDensity()
   if (label && tabList.value) tabList.value.scrollLeft = tabList.value.scrollWidth
   else keepActiveTabVisible()
 })
@@ -401,9 +455,10 @@ onMounted(() => {
   window.addEventListener('blur', closeContextMenu)
   window.addEventListener('resize', closeContextMenu)
   window.addEventListener('keydown', handleWindowKeydown)
-  resizeObserver = new ResizeObserver(keepActiveTabVisible)
-  if (tabList.value) resizeObserver.observe(tabList.value)
-  keepActiveTabVisible()
+  resizeObserver = new ResizeObserver(syncTabLayout)
+  const observedTarget = tabList.value?.closest<HTMLElement>('.lume-titlebar') ?? tabList.value
+  if (observedTarget) resizeObserver.observe(observedTarget)
+  syncTabLayout()
 })
 
 onBeforeUnmount(() => {
@@ -418,7 +473,10 @@ onBeforeUnmount(() => {
 <template>
   <nav
     class="lume-tabs"
-    :class="{ 'lume-tabs--single': documents.length === 1 }"
+    :class="[
+      `lume-tabs--${tabDensity}`,
+      { 'lume-tabs--single': documents.length === 1 },
+    ]"
     :aria-label="t('打开的文档')"
   >
     <div
@@ -461,24 +519,24 @@ onBeforeUnmount(() => {
           :tabindex="document.id === activeDocumentId ? 0 : -1"
           @keydown="handleTabKeydown($event, document.id)"
         >
-          <FileText
-            class="lume-tabs__file-icon"
-            :size="14"
-            :stroke-width="1.6"
+          <span
+            class="lume-tabs__leading"
+            :class="{ 'lume-tabs__leading--dirty': document.isDirty }"
             aria-hidden="true"
-          />
+          >
+            <span v-if="document.isDirty" class="lume-tabs__dirty"></span>
+            <FileText class="lume-tabs__file-icon" :size="14" :stroke-width="1.6" />
+          </span>
           <span class="lume-tabs__name">{{ document.name }}</span>
         </button>
         <button
           class="lume-tabs__close"
-          :class="{ 'lume-tabs__close--dirty': document.isDirty }"
           type="button"
           :tabindex="document.id === activeDocumentId ? 0 : -1"
           :aria-label="t('关闭 {0}{1}', document.name, document.isDirty ? t('（未保存）') : '')"
           @click.stop="requestClose(document)"
           @pointerdown.stop
         >
-          <span v-if="document.isDirty" class="lume-tabs__dirty" aria-hidden="true"></span>
           <X class="lume-tabs__close-icon" :size="13" :stroke-width="1.8" aria-hidden="true" />
         </button>
       </div>
@@ -551,9 +609,10 @@ onBeforeUnmount(() => {
   height: var(--lume-titlebar-height);
   display: flex;
   flex-shrink: 0;
+  max-width: 100%;
   min-width: 0;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   padding: 0 2px;
   background: transparent;
   user-select: none;
@@ -579,12 +638,12 @@ onBeforeUnmount(() => {
   position: relative;
   flex: 0 1 auto;
   width: max-content;
-  min-width: 96px;
-  max-width: 200px;
+  min-width: 64px;
+  max-width: 184px;
   height: 28px;
   display: flex;
   align-items: center;
-  padding-right: 6px;
+  padding-right: 5px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -634,9 +693,7 @@ onBeforeUnmount(() => {
   font-weight: var(--lume-font-weight-medium);
 }
 
-.lume-tabs--single
-  .lume-tabs__tab:not(:hover):not(:focus-within)
-  .lume-tabs__close:not(.lume-tabs__close--dirty) {
+.lume-tabs--single .lume-tabs__tab:not(:hover):not(:focus-within) .lume-tabs__close {
   opacity: 0;
 }
 
@@ -649,19 +706,32 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: var(--lume-space-3);
+  gap: 6px;
   min-width: 0;
   height: 100%;
-  padding: 0 4px 0 12px;
+  padding: 0 3px 0 9px;
   border: 0;
   background: transparent;
   color: inherit;
   cursor: inherit;
 }
 
+.lume-tabs__leading {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
 .lume-tabs__file-icon {
   flex-shrink: 0;
   opacity: 0.7;
+}
+
+.lume-tabs__leading--dirty .lume-tabs__file-icon {
+  display: none;
 }
 
 .lume-tabs__name {
@@ -674,12 +744,14 @@ onBeforeUnmount(() => {
   text-align: left;
 }
 
+/* 左侧前置未保存圆点：与文件图标共享 14px 占位，垂直居中零抖动 */
 .lume-tabs__dirty {
   width: 6px;
   height: 6px;
   flex-shrink: 0;
   border-radius: var(--lume-radius-full);
-  background-color: var(--lume-accent-default);
+  background-color: var(--lume-apple-accent);
+  pointer-events: none;
 }
 
 .lume-tabs__drop-preview {
@@ -722,24 +794,6 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
-.lume-tabs__close--dirty {
-  opacity: 1;
-}
-
-.lume-tabs__close--dirty .lume-tabs__close-icon {
-  display: none;
-}
-
-.lume-tabs__tab:hover .lume-tabs__close--dirty .lume-tabs__dirty,
-.lume-tabs__tab:focus-within .lume-tabs__close--dirty .lume-tabs__dirty {
-  display: none;
-}
-
-.lume-tabs__tab:hover .lume-tabs__close--dirty .lume-tabs__close-icon,
-.lume-tabs__tab:focus-within .lume-tabs__close--dirty .lume-tabs__close-icon {
-  display: block;
-}
-
 .lume-tabs__tab:hover .lume-tabs__close,
 .lume-tabs__tab:focus-within .lume-tabs__close,
 .lume-tabs__tab--active .lume-tabs__close {
@@ -749,6 +803,134 @@ onBeforeUnmount(() => {
 .lume-tabs__close:hover {
   background-color: color-mix(in srgb, var(--lume-text-primary) 10%, transparent);
   color: var(--lume-text-primary);
+}
+
+/* Chrome 风格弹性多标签：按密度自动压缩，优先保持当前激活标签完整可读 */
+.lume-tabs--compact .lume-tabs__tab:not(.lume-tabs__tab--active) {
+  flex: 0 1 98px;
+  width: auto;
+  min-width: 52px;
+  max-width: 140px;
+  padding-right: 0;
+}
+
+.lume-tabs--compact .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__activate {
+  padding: 0 7px;
+  gap: 5px;
+}
+
+.lume-tabs--compact .lume-tabs__tab--active {
+  flex: 0 0 auto;
+  min-width: 104px;
+  max-width: 172px;
+}
+
+.lume-tabs--tight .lume-tabs__list,
+.lume-tabs--icon .lume-tabs__list {
+  gap: 2px;
+}
+
+.lume-tabs--tight .lume-tabs__tab:not(.lume-tabs__tab--active) {
+  flex: 0 1 64px;
+  width: auto;
+  min-width: 34px;
+  max-width: 86px;
+  padding-right: 0;
+}
+
+.lume-tabs--tight .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__leading:not(.lume-tabs__leading--dirty) {
+  display: none;
+}
+
+.lume-tabs--tight .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__leading--dirty {
+  width: auto;
+}
+
+.lume-tabs--tight .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__dirty {
+  width: 5px;
+  height: 5px;
+}
+
+.lume-tabs--tight .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__activate {
+  padding: 0 4px;
+  gap: 4px;
+  justify-content: center;
+}
+
+.lume-tabs--tight .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__name {
+  flex: 0 1 auto;
+  font-size: 12px;
+  text-align: center;
+}
+
+.lume-tabs--tight .lume-tabs__tab--active {
+  flex: 0 0 auto;
+  min-width: 100px;
+  max-width: 160px;
+}
+
+/* compact 非激活标签：平时释放关闭按钮占位给文件名，悬停时在最右侧原地浮现不抖动 */
+.lume-tabs--compact .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__close {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.lume-tabs--compact
+  .lume-tabs__tab:not(.lume-tabs__tab--active):is(:hover, :focus-within)
+  .lume-tabs__close {
+  background: color-mix(in srgb, var(--lume-chrome-bg) 92%, var(--lume-text-primary) 5%);
+  box-shadow: -5px 0 7px color-mix(in srgb, var(--lume-chrome-bg) 92%, var(--lume-text-primary) 5%);
+  pointer-events: auto;
+}
+
+/* tight & icon 非激活标签（Chrome 规范）：点击优先安全切换，不弹出关闭按钮避免误关 */
+:is(.lume-tabs--tight, .lume-tabs--icon)
+  .lume-tabs__tab:not(.lume-tabs__tab--active)
+  .lume-tabs__close {
+  display: none;
+}
+
+/* icon 档位（极多标签）：非激活标签浓缩为精致图标药丸，悬停看完整标题，激活即展开 */
+.lume-tabs--icon .lume-tabs__tab:not(.lume-tabs__tab--active) {
+  flex: 0 1 34px;
+  width: auto;
+  min-width: 26px;
+  max-width: 38px;
+  padding-right: 0;
+}
+
+.lume-tabs--icon .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__activate {
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+.lume-tabs--icon .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__name {
+  display: none;
+}
+
+.lume-tabs--icon .lume-tabs__tab:not(.lume-tabs__tab--active) .lume-tabs__dirty {
+  display: none;
+}
+
+.lume-tabs--icon
+  .lume-tabs__tab:not(.lume-tabs__tab--active)
+  .lume-tabs__leading--dirty
+  .lume-tabs__file-icon {
+  display: block;
+  color: var(--lume-apple-accent);
+  opacity: 1;
+}
+
+.lume-tabs--icon .lume-tabs__tab--active {
+  flex: 0 0 auto;
+  min-width: 96px;
+  max-width: 148px;
 }
 
 .lume-tabs__new {

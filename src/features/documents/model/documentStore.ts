@@ -5,7 +5,6 @@
  */
 import { isLargeText } from './textFormat'
 import { refreshFileMode } from './documentMode'
-import { t } from '@/app/i18n'
 import { computed, ref } from 'vue'
 import { calculateDocumentStats } from './documentStats'
 import { flushDocumentEdits } from './documentEditorSync'
@@ -85,18 +84,32 @@ const LEGACY_NORMALIZED_WELCOME_CONTENT = NORMALIZED_WELCOME_CONTENT.replace(
 )
 
 let documentSequence = 0
+const UNTITLED_NAME_PATTERN = /^new (\d+)$/i
+const LEGACY_UNTITLED_NAMES = new Set(['未命名文档', 'Untitled document'])
+
+function nextUntitledDocumentName(existingDocuments: readonly OpenDocument[] = []) {
+  const usedNumbers = new Set<number>()
+  for (const document of existingDocuments) {
+    const match = document.name.match(UNTITLED_NAME_PATTERN)
+    if (match) usedNumbers.add(Number(match[1]))
+  }
+  let index = 1
+  while (usedNumbers.has(index)) index += 1
+  return `new ${index}`
+}
 
 function createDocumentRecord(
   kind: DocumentKind,
   content = '',
-  name = t('未命名文档'),
+  name?: string,
   path: string | null = null,
+  existingDocuments: readonly OpenDocument[] = [],
 ): OpenDocument {
   documentSequence += 1
   return {
     id: `document-${documentSequence}`,
     kind,
-    name,
+    name: name ?? nextUntitledDocumentName(existingDocuments),
     path,
     content,
     savedContent: content,
@@ -151,10 +164,13 @@ function hydrateDocumentSession(session: DocumentSession | null) {
         !document.isDirty &&
         document.content === '' &&
         (document.savedContent === undefined || document.savedContent === '') &&
-        ['未命名文档', 'Untitled document'].includes(document.name)
+        (LEGACY_UNTITLED_NAMES.has(document.name) || UNTITLED_NAME_PATTERN.test(document.name))
       ) {
         document.kind = 'draft'
       }
+    }
+    if (document.path === null && LEGACY_UNTITLED_NAMES.has(document.name)) {
+      document.name = nextUntitledDocumentName(documents.value)
     }
     if (document.savedContent === undefined) {
       if (!document.isDirty) {
@@ -296,7 +312,7 @@ function setContent(text: string, markDirty = true) {
 }
 
 function newDocument() {
-  const document = createDocumentRecord('draft')
+  const document = createDocumentRecord('draft', '', undefined, null, documents.value)
   document.editorView = 'wysiwyg'
   documents.value.push(document)
   activeDocumentId.value = document.id

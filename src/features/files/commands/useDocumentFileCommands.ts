@@ -3,7 +3,6 @@
  *
  * 组合文件 Service 与 Document Store，不在 Adapter 中修改响应式状态。
  */
-import { t } from '@/app/i18n'
 import { computed } from 'vue'
 import { runWorkspaceWrite } from '@/features/workspace/services/workspaceOperations'
 import { useDocument } from '../../documents/model/useDocument.ts'
@@ -24,7 +23,7 @@ export function useDocumentFileCommands() {
     completeDocumentSave,
     updateDocumentContent,
   } = useDocument()
-  const currentFileName = computed(() => activeDocument.value?.name ?? t('未命名文档'))
+  const currentFileName = computed(() => activeDocument.value?.name ?? 'new 1')
   const currentFilePath = computed(() => activeDocument.value?.path ?? null)
   const isDirty = computed(() => activeDocument.value?.isDirty ?? false)
 

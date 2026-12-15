@@ -252,7 +252,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px;
   padding-left: 14px;
   background: var(--lume-chrome-bg);
   border-bottom: 0;
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
 }
 
 .lume-titlebar__drag-space {
-  flex: 1 0 40px;
+  flex: 1 0 24px;
   align-self: stretch;
 }
 
@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
   align-self: stretch;
   display: flex;
   align-items: center;
-  margin-left: 4px;
+  margin-left: 0;
 }
 
 .lume-titlebar__window-control {
@@ -466,7 +466,6 @@ onBeforeUnmount(() => {
   }
 
   .lume-titlebar {
-    gap: 6px;
     padding-left: 8px;
   }
 

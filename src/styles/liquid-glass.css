@@ -201,11 +201,10 @@ html:root[data-interface-style='glass'] {
   /* Document Tabs: airy Safari-style translucent floating pill for active tab */
   .lume-tabs {
     padding: 0;
-    gap: 6px;
+    gap: 4px;
   }
 
   .lume-tabs__list {
-    gap: 4px;
     padding: 4px 2px;
   }
 
