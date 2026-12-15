@@ -74,6 +74,7 @@
     .lume-floating-toolbar,
     .lume-find-replace,
     .code-jump,
+    .lume-emoji-completion,
     .lume-markdown-content .milkdown-code-block .list-wrapper
   ) {
   background: var(--lume-bg-surface);
@@ -93,6 +94,7 @@
     .lume-floating-toolbar,
     .lume-find-replace,
     .code-jump,
+    .lume-emoji-completion,
     .lume-markdown-content .milkdown-code-block .list-wrapper
   ) {
   backdrop-filter: none;

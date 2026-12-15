@@ -3,7 +3,7 @@
   --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11l5-5V5a2 2 0 0 0-2-2zM16 21v-5h5M7 8h10M7 12h6'/%3E%3C/svg%3E");
   border: 1px solid color-mix(in srgb, var(--callout-color) 16%, transparent);
   border-left: 3px solid var(--callout-color);
-  border-radius: var(--lume-radius-lg, 8px);
+  border-radius: 10px;
   padding: 12px 16px;
   margin: 1em 0;
   background: color-mix(in srgb, var(--callout-color) 5%, transparent);

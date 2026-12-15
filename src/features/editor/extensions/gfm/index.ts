@@ -1,4 +1,7 @@
 import { t } from '@/app/i18n'
+import { glassEnabled } from '@/app/preferences/useInterfaceStyle'
+import { watch } from 'vue'
+import type { GlassCheckboxInstance } from '@/ui/glass/mountGlassCheckbox'
 import { type Editor } from '@milkdown/kit/core'
 import {
   extendListItemSchemaForTask,
@@ -108,48 +111,204 @@ const taskListKeymap = $useKeymap('lumeTaskList', {
   },
 })
 
-const taskCheckboxes = $prose(
-  () =>
-    new Plugin({
-      props: {
-        decorations(state) {
-          const decorations: Decoration[] = []
-          state.doc.descendants((node, pos) => {
-            if (node.type.name !== 'list_item' || typeof node.attrs.checked !== 'boolean') return
-            decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: 'lume-task-item' }))
-            decorations.push(
-              Decoration.widget(
-                pos + 2,
-                (view) => {
-                  const input = document.createElement('input')
-                  input.type = 'checkbox'
-                  input.className = 'lume-task-checkbox'
-                  input.checked = node.attrs.checked
-                  input.disabled = !view.editable
-                  input.contentEditable = 'false'
-                  input.setAttribute('aria-label', t('切换任务完成状态'))
-                  input.addEventListener('mousedown', (event) => event.preventDefault())
-                  input.addEventListener('change', () => {
-                    const item = view.state.doc.nodeAt(pos)
-                    if (item?.type.name !== 'list_item' || typeof item.attrs.checked !== 'boolean')
-                      return
-                    if (!view.editable) {
-                      input.checked = item.attrs.checked
+let glassCheckboxLoader: Promise<typeof import('@/ui/glass/mountGlassCheckbox')> | null = null
+
+function loadGlassCheckbox() {
+  glassCheckboxLoader ??= import('@/ui/glass/mountGlassCheckbox')
+  return glassCheckboxLoader
+}
+
+function findTaskItemPos(doc: Node, widgetPos: number): number | null {
+  const directPos = widgetPos - 2
+  const direct = directPos >= 0 ? doc.nodeAt(directPos) : null
+  if (direct?.type.name === 'list_item' && typeof direct.attrs.checked === 'boolean') {
+    return directPos
+  }
+  const safePos = Math.max(0, Math.min(widgetPos, doc.content.size))
+  const $pos = doc.resolve(safePos)
+  for (let depth = $pos.depth; depth >= 1; depth -= 1) {
+    const ancestor = $pos.node(depth)
+    if (ancestor.type.name === 'list_item' && typeof ancestor.attrs.checked === 'boolean') {
+      return $pos.before(depth)
+    }
+  }
+  return null
+}
+
+interface TaskCheckboxWidgetHandle {
+  syncFromView: () => void
+  destroy: () => void
+}
+
+const taskCheckboxes = $prose(() => {
+  const activeWidgets = new Set<TaskCheckboxWidgetHandle>()
+  const widgetByDom = new WeakMap<HTMLElement, TaskCheckboxWidgetHandle>()
+
+  return new Plugin({
+    view() {
+      return {
+        update() {
+          for (const handle of activeWidgets) handle.syncFromView()
+        },
+        destroy() {
+          for (const handle of Array.from(activeWidgets)) handle.destroy()
+        },
+      }
+    },
+    props: {
+      decorations(state) {
+        const decorations: Decoration[] = []
+        state.doc.descendants((node, pos) => {
+          if (node.type.name !== 'list_item' || typeof node.attrs.checked !== 'boolean') return
+          decorations.push(
+            Decoration.node(pos, pos + node.nodeSize, {
+              class: 'lume-task-item',
+              'data-task-checked': node.attrs.checked ? 'true' : 'false',
+            }),
+          )
+          decorations.push(
+            Decoration.widget(
+              pos + 2,
+              (view, getPos) => {
+                const host = document.createElement('span')
+                host.className = 'lume-task-checkbox'
+                host.contentEditable = 'false'
+                host.addEventListener('mousedown', (event) => event.preventDefault())
+
+                let checked = node.attrs.checked
+                let disabled = !view.editable
+                let destroyed = false
+                let glassMountSeq = 0
+                let glassInstance: GlassCheckboxInstance | null = null
+                let nativeInput: HTMLInputElement | null = null
+
+                const applyToggle = (nextChecked: boolean) => {
+                  const widgetPos = getPos()
+                  if (typeof widgetPos !== 'number') return
+                  const itemPos = findTaskItemPos(view.state.doc, widgetPos)
+                  if (itemPos === null) return
+                  const item = view.state.doc.nodeAt(itemPos)
+                  if (item?.type.name !== 'list_item' || typeof item.attrs.checked !== 'boolean') {
+                    return
+                  }
+                  if (!view.editable) {
+                    checked = item.attrs.checked
+                    disabled = true
+                    renderCurrentMode()
+                    return
+                  }
+                  if (item.attrs.checked === nextChecked) return
+                  view.dispatch(view.state.tr.setNodeAttribute(itemPos, 'checked', nextChecked))
+                }
+
+                const mountNative = () => {
+                  glassMountSeq += 1
+                  if (glassInstance) {
+                    glassInstance.unmount()
+                    glassInstance = null
+                  }
+                  if (!nativeInput) {
+                    host.replaceChildren()
+                    const input = document.createElement('input')
+                    input.type = 'checkbox'
+                    input.className = 'lume-task-checkbox__native'
+                    input.setAttribute('aria-label', t('切换任务完成状态'))
+                    input.addEventListener('change', () => applyToggle(input.checked))
+                    host.appendChild(input)
+                    nativeInput = input
+                  }
+                  nativeInput.checked = checked
+                  nativeInput.disabled = disabled
+                }
+
+                const mountGlass = () => {
+                  const options = {
+                    checked,
+                    disabled,
+                    ariaLabel: t('切换任务完成状态'),
+                    onChange: applyToggle,
+                  }
+                  if (glassInstance) {
+                    glassInstance.update(options)
+                    return
+                  }
+                  // 异步加载 React 模块前先渲染原生样式占位，避免出现空白闪烁。
+                  if (!nativeInput) mountNative()
+                  const seq = ++glassMountSeq
+                  void loadGlassCheckbox().then(({ mountGlassCheckbox }) => {
+                    if (destroyed || seq !== glassMountSeq || !glassEnabled.value) return
+                    nativeInput = null
+                    host.replaceChildren()
+                    glassInstance = mountGlassCheckbox(host, {
+                      checked,
+                      disabled,
+                      ariaLabel: t('切换任务完成状态'),
+                      onChange: applyToggle,
+                    })
+                  })
+                }
+
+                const renderCurrentMode = () => {
+                  if (destroyed) return
+                  if (glassEnabled.value) mountGlass()
+                  else mountNative()
+                }
+
+                const stopStyleWatch = watch(glassEnabled, renderCurrentMode)
+                renderCurrentMode()
+
+                const handle: TaskCheckboxWidgetHandle = {
+                  syncFromView() {
+                    if (destroyed) return
+                    const widgetPos = getPos()
+                    if (typeof widgetPos !== 'number') return
+                    const itemPos = findTaskItemPos(view.state.doc, widgetPos)
+                    if (itemPos === null) return
+                    const item = view.state.doc.nodeAt(itemPos)
+                    if (item?.type.name !== 'list_item' || typeof item.attrs.checked !== 'boolean') {
                       return
                     }
-                    view.dispatch(view.state.tr.setNodeAttribute(pos, 'checked', input.checked))
-                  })
-                  return input
+                    const nextChecked = item.attrs.checked
+                    const nextDisabled = !view.editable
+                    if (nextChecked === checked && nextDisabled === disabled) return
+                    checked = nextChecked
+                    disabled = nextDisabled
+                    renderCurrentMode()
+                  },
+                  destroy() {
+                    if (destroyed) return
+                    destroyed = true
+                    glassMountSeq += 1
+                    stopStyleWatch()
+                    glassInstance?.unmount()
+                    glassInstance = null
+                    nativeInput = null
+                    activeWidgets.delete(handle)
+                  },
+                }
+
+                activeWidgets.add(handle)
+                widgetByDom.set(host, handle)
+                return host
+              },
+              {
+                key: `task-${pos}`,
+                side: -1,
+                stopEvent: () => true,
+                destroy(dom) {
+                  if (dom instanceof HTMLElement) {
+                    widgetByDom.get(dom)?.destroy()
+                  }
                 },
-                { key: `task-${pos}-${node.attrs.checked}`, side: -1, stopEvent: () => true },
-              ),
-            )
-          })
-          return DecorationSet.create(state.doc, decorations)
-        },
+              },
+            ),
+          )
+        })
+        return DecorationSet.create(state.doc, decorations)
       },
-    }),
-)
+    },
+  })
+})
 
 /** 注册表格、任务列表和删除线等 GFM 编辑能力。 */
 export function useGfmWysiwygExtension(editor: Editor) {
@@ -188,7 +347,7 @@ export function useGfmPreviewExtension(markdown: MarkdownIt) {
       if (!match) continue
       first.content = first.content.slice(match[0].length)
       const checkbox = new state.Token('lume_task_checkbox', '', 0)
-      checkbox.content = `<input class="lume-task-checkbox" type="checkbox" disabled${match[1].toLowerCase() === 'x' ? ' checked' : ''} aria-label="${t('任务完成状态')}"> `
+      checkbox.content = `<span class="lume-task-checkbox"><input class="lume-task-checkbox__native" type="checkbox" disabled${match[1].toLowerCase() === 'x' ? ' checked' : ''} aria-label="${t('任务完成状态')}"></span> `
       token.children!.unshift(checkbox)
       item.attrJoin('class', 'lume-task-item')
     }

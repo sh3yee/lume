@@ -91,14 +91,67 @@
 .lume-markdown-content .lume-task-item {
   list-style: none;
 }
+
 .lume-markdown-content .lume-task-checkbox {
-  margin-left: -1.4em;
-  margin-right: 0.4em;
-  accent-color: var(--lume-accent-default);
-  vertical-align: middle;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: content-box;
+  width: 0.94em;
+  height: 0.94em;
+  min-width: 13px;
+  min-height: 13px;
+  margin-left: -1.5em;
+  padding-right: 0.56em;
+  margin-right: 0;
+  vertical-align: -0.14em;
+  pointer-events: none;
+  user-select: none;
 }
-.lume-markdown-content .lume-task-checkbox:disabled {
+
+.lume-markdown-content .lume-task-checkbox > * {
+  pointer-events: auto;
+}
+
+.lume-markdown-content .lume-task-checkbox__native {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 1.4px solid var(--lume-border-strong);
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--lume-text-primary) 3.5%, var(--lume-bg-surface));
+  cursor: pointer;
+  transition:
+    background-color var(--lume-transition-fast),
+    border-color var(--lume-transition-fast),
+    box-shadow var(--lume-transition-fast);
+}
+
+.lume-markdown-content .lume-task-checkbox__native:hover:not(:disabled) {
+  border-color: var(--lume-apple-accent);
+}
+
+.lume-markdown-content .lume-task-checkbox__native:checked {
+  border-color: var(--lume-apple-accent);
+  background-color: var(--lume-apple-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.7 8.4 6.5 11.2 12.3 5.2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 74% 74%;
+}
+
+.lume-markdown-content .lume-task-checkbox__native:focus-visible {
+  outline: 2px solid var(--lume-apple-accent);
+  outline-offset: 2px;
+}
+
+.lume-markdown-content .lume-task-checkbox__native:disabled {
   opacity: 1;
+  cursor: default;
 }
 .lume-markdown-content .lume-link-source,
 .lume-markdown-content .lume-html-source {
