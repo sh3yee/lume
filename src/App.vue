@@ -85,6 +85,7 @@
     <SettingsDialog
       :open="settingsOpen"
       :theme="themePreference"
+      :resolved-theme="resolvedTheme"
       :focus-mode="focusMode"
       :writing-width="writingWidth"
       :writing-font="writingFont"
@@ -312,7 +313,7 @@ function openLanguagePicker() {
 const activeGitConflict = computed(() =>
   getGitConflictWorkspace(activeDocument.value?.path ?? null),
 )
-const { themePreference } = useThemePreference()
+const { themePreference, resolvedTheme } = useThemePreference()
 useInterfaceStyle()
 const { writingWidth, writingFont, fontSize, lineHeight } = useWritingPreference()
 const { interfaceFont, interfaceFontSize, outlineFontSize } = useInterfacePreference()

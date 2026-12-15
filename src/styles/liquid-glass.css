@@ -1115,25 +1115,25 @@ html:root[data-interface-style='glass'] {
 
   .lume-markdown-content .milkdown-code-block .language-button:hover,
   .lume-markdown-content .milkdown-code-block .language-button[data-expanded='true'] {
-    background: var(--lume-hover-strong);
-    color: var(--lume-text-primary);
+    background: var(--lume-code-tool-bg-hover);
+    color: var(--lume-code-tool-ink-hover);
   }
 
   .lume-markdown-content .milkdown-code-block .copy-button {
-    border-color: var(--lume-hairline);
-    background: var(--lume-control-bg-subtle);
-    box-shadow: var(--lume-control-shadow-subtle);
+    border-color: var(--lume-code-tool-border);
+    background: var(--lume-code-tool-bg);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
   }
 
   .lume-markdown-content .milkdown-code-block .copy-button:hover {
-    background: var(--lume-control-bg);
-    color: var(--lume-text-primary);
+    background: var(--lume-code-tool-bg-hover);
+    color: var(--lume-code-tool-ink-hover);
   }
 
   .lume-markdown-content .milkdown-code-block .copy-button[data-copied='true'] {
-    border-color: var(--lume-selection-ring);
-    background: var(--lume-selection);
-    color: var(--lume-selected-ink);
+    border-color: color-mix(in srgb, var(--lume-apple-accent) 40%, transparent);
+    background: color-mix(in srgb, var(--lume-apple-accent) 18%, transparent);
+    color: var(--lume-apple-accent);
     box-shadow: none;
   }
 

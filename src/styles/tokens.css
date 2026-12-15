@@ -72,15 +72,32 @@
   --lume-code-bg: #f3f3f6;
   --lume-code-border: rgb(0 0 0 / 8%);
 
-  /* GitHub Light Default */
-  --lume-code-block-bg: #ffffff;
-  --lume-code-text: #1f2328;
-  --lume-code-comment: #6e7781;
-  --lume-code-keyword: #cf222e;
-  --lume-code-string: #0a3069;
-  --lume-code-number: #0550ae;
-  --lume-code-definition: #8250df;
-  --lume-code-invalid: #cf222e;
+  /* 代码高亮默认变量（One Pro Light，底色保持中性苹果色板，运行期由 codeThemes 动态接管语法色） */
+  --lume-code-block-bg: #f7f7f9;
+  --lume-code-header-bg: #f0f0f3;
+  --lume-code-block-border: rgb(0 0 0 / 8%);
+  --lume-code-gutter: #8e8e93;
+  --lume-code-active-line: rgb(0 0 0 / 3.5%);
+  --lume-code-selection: rgb(0 122 255 / 16%);
+  --lume-code-caret: #007aff;
+  --lume-code-text: #383a42;
+  --lume-code-comment: #9b9da4;
+  --lume-code-keyword: #a626a4;
+  --lume-code-string: #50a14f;
+  --lume-code-number: #986801;
+  --lume-code-definition: #4078f2;
+  --lume-code-type: #c18401;
+  --lume-code-variable: #e45649;
+  --lume-code-property: #d84b3e;
+  --lume-code-tag: #e45649;
+  --lume-code-operator: #0184bc;
+  --lume-code-punctuation: #696c77;
+  --lume-code-invalid: #ca1243;
+  --lume-code-tool-ink: rgb(29 29 31 / 66%);
+  --lume-code-tool-ink-hover: #1d1d1f;
+  --lume-code-tool-bg: rgb(255 255 255 / 68%);
+  --lume-code-tool-bg-hover: rgb(255 255 255 / 92%);
+  --lume-code-tool-border: rgb(0 0 0 / 8%);
 
   /* ===== 排版 ===== */
   --lume-font-sans:
@@ -239,15 +256,32 @@
   --lume-code-bg: #272729;
   --lume-code-border: #333336;
 
-  /* GitHub Dark Default */
-  --lume-code-block-bg: #18181a;
-  --lume-code-text: #e6edf3;
-  --lume-code-comment: #8b949e;
-  --lume-code-keyword: #ff7b72;
-  --lume-code-string: #a5d6ff;
-  --lume-code-number: #79c0ff;
-  --lume-code-definition: #d2a8ff;
-  --lume-code-invalid: #ff7b72;
+  /* 代码高亮默认变量（One Pro Dark，底色保持中性苹果色板，运行期由 codeThemes 动态接管语法色） */
+  --lume-code-block-bg: #1b1c20;
+  --lume-code-header-bg: #15161a;
+  --lume-code-block-border: rgb(255 255 255 / 9%);
+  --lume-code-gutter: #6e6e73;
+  --lume-code-active-line: rgb(255 255 255 / 4.5%);
+  --lume-code-selection: rgb(10 132 255 / 24%);
+  --lume-code-caret: #0a84ff;
+  --lume-code-text: #abb2bf;
+  --lume-code-comment: #7f848e;
+  --lume-code-keyword: #c678dd;
+  --lume-code-string: #98c379;
+  --lume-code-number: #d19a66;
+  --lume-code-definition: #61afef;
+  --lume-code-type: #e5c07b;
+  --lume-code-variable: #e06c75;
+  --lume-code-property: #e06c75;
+  --lume-code-tag: #e06c75;
+  --lume-code-operator: #56b6c2;
+  --lume-code-punctuation: #848b98;
+  --lume-code-invalid: #f44747;
+  --lume-code-tool-ink: rgb(235 235 245 / 72%);
+  --lume-code-tool-ink-hover: #f5f5f7;
+  --lume-code-tool-bg: rgb(255 255 255 / 8%);
+  --lume-code-tool-bg-hover: rgb(255 255 255 / 15%);
+  --lume-code-tool-border: rgb(255 255 255 / 12%);
 
   --lume-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
   --lume-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);

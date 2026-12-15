@@ -10,6 +10,8 @@ import { highlightCodeBlocks } from '@/features/editor/extensions/code-block'
 import { renderMermaidDiagrams } from '@/features/editor/extensions/mermaid'
 import { getDocumentImageOptions } from '@/features/images/model/imageSettings'
 import { resolveHtmlResourceUrl } from '@/platform/tauri/resources'
+import { codePreferences } from '@/app/preferences/codePreferences'
+import { buildCodeThemeCss } from '@/app/preferences/codeThemes'
 import { exportStyles } from './exportStyles'
 
 export const blobToDataUrl = (blob: Blob): Promise<string> =>
@@ -117,8 +119,9 @@ export const renderExport = async (
       .querySelectorAll('[contenteditable]')
       .forEach((element) => element.removeAttribute('contenteditable'))
     const title = markdown.utils.escapeHtml(snapshot.name.replace(/\.(md|markdown)$/i, ''))
-    const css = styled ? await embedStyles() : ''
-    return `<!DOCTYPE html><html lang="${document.documentElement.lang || 'zh-CN'}" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>${styled ? `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>` : ''}</head><body>${article.outerHTML}</body></html>`
+    const css = styled ? `${await embedStyles()}\n${buildCodeThemeCss(codePreferences.theme)}` : ''
+    const codeBlockDark = codePreferences.darkCodeBlocks ? 'true' : 'false'
+    return `<!DOCTYPE html><html lang="${document.documentElement.lang || 'zh-CN'}" data-theme="${theme}" data-code-block-dark="${codeBlockDark}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>${styled ? `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>` : ''}</head><body>${article.outerHTML}</body></html>`
   } finally {
     host.remove()
   }

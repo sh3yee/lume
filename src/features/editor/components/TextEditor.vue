@@ -394,9 +394,6 @@ onBeforeUnmount(() => {
 .text-editor {
   position: relative;
   container-type: inline-size;
-  --lume-code-keyword: #6950a3;
-  --lume-code-definition: #365589;
-  --lume-code-string: #246b59;
   --editor-type-size: var(
     --lume-code-editor-size,
     max(12px, calc(var(--lume-writing-font-size, 16px) * 0.94))
@@ -406,12 +403,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  color: var(--lume-text-primary);
-}
-:root[data-theme='dark'] .text-editor {
-  --lume-code-keyword: #c7a8ef;
-  --lume-code-definition: #9ebff0;
-  --lume-code-string: #92ceaf;
+  color: var(--lume-code-text);
 }
 .code-host,
 .text-editor :deep(.cm-editor) {
@@ -447,8 +439,9 @@ onBeforeUnmount(() => {
   outline: 1px solid var(--lume-accent-default);
 }
 .text-editor :deep(.cm-gutters) {
-  color: var(--lume-text-secondary);
+  color: var(--lume-text-tertiary);
   background: var(--lume-pane-bg);
+  border: 0;
 }
 .text-editor :deep(.cm-content) {
   padding-block: 12px 16px;
@@ -471,10 +464,6 @@ onBeforeUnmount(() => {
   background: var(--lume-accent-subtle);
   border-radius: 3px;
   color: var(--lume-accent-default);
-}
-.text-editor :deep(.cm-gutters) {
-  color: var(--lume-text-tertiary);
-  border: 0;
 }
 .text-editor :deep(.cm-lineNumbers .cm-gutterElement) {
   min-width: 3ch;

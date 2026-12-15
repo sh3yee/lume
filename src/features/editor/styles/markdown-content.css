@@ -255,6 +255,7 @@
 }
 
 .lume-markdown-content :is(pre, .milkdown-code-block) {
+  border-color: var(--lume-code-block-border);
   background-color: var(--lume-code-block-bg);
   color: var(--lume-code-text);
 }

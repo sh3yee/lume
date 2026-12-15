@@ -24,7 +24,7 @@ import type { GitAutoPushPreference } from '@/features/git/useGitAutoPush'
 import AboutSettingsPanel from '@/features/about/AboutSettingsPanel.vue'
 import { useAppUpdater } from '@/features/about/useAppUpdater'
 import type { WritingFont } from '@/app/preferences/useWritingPreference'
-import type { ThemePreference } from '@/app/preferences/useThemePreference'
+import type { ResolvedTheme, ThemePreference } from '@/app/preferences/useThemePreference'
 import type { FontPreference } from '@/app/preferences/fontFamily'
 import { useSystemFonts, type FontOption } from '@/app/preferences/useSystemFonts'
 import { codePreferences } from '@/app/preferences/codePreferences'
@@ -53,6 +53,7 @@ type SettingsCategory =
 const props = defineProps<{
   open: boolean
   theme: ThemePreference
+  resolvedTheme: ResolvedTheme
   focusMode: boolean
   writingWidth: WritingWidth
   writingFont: WritingFont
@@ -261,6 +262,7 @@ onBeforeUnmount(() => dialogRef.value?.close())
 
           <CodeSettingsPanel
             v-else-if="activeCategory === 'code'"
+            :resolved-theme="resolvedTheme"
             :writing-font-size="fontSize"
             :font-options="fontOptions"
             :container="dialogRef"

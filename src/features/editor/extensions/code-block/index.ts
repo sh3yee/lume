@@ -12,7 +12,7 @@ import { $view } from '@milkdown/kit/utils'
 import { codeBlockInteractionPlugin } from '../../wysiwyg/codeBlock'
 import { preservedCodeSchema } from '../../wysiwyg/codeSchema'
 import { getShortcutCommand } from '../../wysiwyg/editorInteraction'
-import { codeBlockHighlightStyle, codeBlockPreviewThemes } from './theme'
+import { codeBlockHighlightStyle, getCodeBlockPreviewThemes } from './theme'
 
 import { codeLanguages } from '../../source/languages'
 
@@ -157,7 +157,7 @@ export async function highlightCodeBlocks(container: HTMLElement) {
       try {
         const html = await codeToHtml(decodeURIComponent(encodedSource), {
           lang: decodeURIComponent(encodedLanguage),
-          themes: codeBlockPreviewThemes,
+          themes: getCodeBlockPreviewThemes(),
           defaultColor: false,
         })
         if (sequence !== highlightRevisions.get(container) || !block.isConnected) return

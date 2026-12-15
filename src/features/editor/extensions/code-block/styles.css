@@ -16,7 +16,14 @@
 }
 
 :root[data-theme='dark'] .lume-markdown-content .lume-code-block--highlighted,
-:root[data-theme='dark'] .lume-markdown-content .lume-code-block--highlighted span {
+:root[data-theme='dark'] .lume-markdown-content .lume-code-block--highlighted span,
+:root[data-theme='light'][data-code-block-dark='true']
+  .lume-markdown-content
+  .lume-code-block--highlighted,
+:root[data-theme='light'][data-code-block-dark='true']
+  .lume-markdown-content
+  .lume-code-block--highlighted
+  span {
   color: var(--shiki-dark);
   font-style: var(--shiki-dark-font-style);
   font-weight: var(--shiki-dark-font-weight);
@@ -59,13 +66,9 @@
   justify-content: space-between;
   gap: var(--lume-space-3);
   padding: var(--lume-space-2) var(--lume-space-4);
-  border-bottom: 1px solid color-mix(in srgb, var(--lume-border-subtle) 80%, transparent);
+  border-bottom: 1px solid var(--lume-code-block-border);
   border-radius: calc(var(--lume-radius-xl) - 1px) calc(var(--lume-radius-xl) - 1px) 0 0;
-  background-color: color-mix(
-    in srgb,
-    var(--lume-bg-surface-raised) 45%,
-    var(--lume-code-block-bg)
-  );
+  background-color: var(--lume-code-header-bg);
   background-image: var(--lume-content-reflection, none);
   box-shadow: inset 0 1px 0 var(--lume-content-rim, transparent);
 }
@@ -79,7 +82,7 @@
   border: 1px solid transparent;
   border-radius: var(--lume-radius-lg);
   background: transparent;
-  color: var(--lume-text-secondary);
+  color: var(--lume-code-tool-ink);
   font-family: var(--lume-interface-font);
   font-size: calc(var(--lume-interface-font-size) - 2px);
   font-weight: var(--lume-font-weight-medium);
@@ -93,8 +96,8 @@
 
 .lume-markdown-content .milkdown-code-block button:hover,
 .lume-markdown-content .milkdown-code-block button[data-expanded='true'] {
-  background: var(--lume-accent-subtle);
-  color: var(--lume-accent-default);
+  background: var(--lume-code-tool-bg-hover);
+  color: var(--lume-code-tool-ink-hover);
 }
 
 .lume-markdown-content .milkdown-code-block button:focus-visible {
@@ -123,8 +126,8 @@
 .lume-markdown-content .milkdown-code-block .copy-button {
   flex: none;
   justify-content: center;
-  border-color: color-mix(in srgb, var(--lume-border-default) 60%, transparent);
-  background-color: color-mix(in srgb, var(--lume-bg-surface) 65%, transparent);
+  border-color: var(--lume-code-tool-border);
+  background-color: var(--lume-code-tool-bg);
 }
 
 .lume-markdown-content .milkdown-code-block .copy-button::before {
@@ -142,10 +145,15 @@
   display: none;
 }
 
-.lume-markdown-content .milkdown-code-block .copy-button:hover,
+.lume-markdown-content .milkdown-code-block .copy-button:hover {
+  background-color: var(--lume-code-tool-bg-hover);
+  color: var(--lume-code-tool-ink-hover);
+}
+
 .lume-markdown-content .milkdown-code-block .copy-button[data-copied='true'] {
-  background-color: var(--lume-accent-subtle);
-  color: var(--lume-accent-default);
+  border-color: color-mix(in srgb, var(--lume-apple-accent) 40%, transparent);
+  background-color: color-mix(in srgb, var(--lume-apple-accent) 18%, transparent);
+  color: var(--lume-apple-accent);
 }
 
 .lume-markdown-content .milkdown-code-block .copy-button[data-copied='true']::before {
@@ -283,7 +291,7 @@
 
 .lume-markdown-content .milkdown-code-block .cm-content {
   padding: 0;
-  caret-color: var(--lume-code-text);
+  caret-color: var(--lume-code-caret);
 }
 
 .lume-markdown-content .milkdown-code-block .cm-gutters {
@@ -296,7 +304,7 @@
 
 .lume-markdown-content .milkdown-code-block .cm-selectionBackground,
 .lume-markdown-content .milkdown-code-block .cm-content ::selection {
-  background: color-mix(in srgb, var(--lume-accent-default) 24%, transparent) !important;
+  background: var(--lume-code-selection) !important;
 }
 
 .lume-markdown-content .milkdown-code-block-placeholder {
