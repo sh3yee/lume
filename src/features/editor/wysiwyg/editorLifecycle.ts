@@ -1,3 +1,4 @@
+import type { DraftPasteHandlers } from '../source/plainDraft'
 import type { ImageInputAttributes } from './imageInput'
 import type { ImageClipboardOptions } from '@/features/images/editor/imageClipboard'
 import { Editor, defaultValueCtx, editorViewCtx, rootCtx, serializerCtx } from '@milkdown/kit/core'
@@ -25,6 +26,7 @@ export const getPendingEditorMarkdown = (editor: Editor | null, synchronizedDoc:
 
 export async function createWysiwygEditor(
   options: ImageClipboardOptions & {
+    draftPaste: DraftPasteHandlers
     initialMarkdown: string
     root: HTMLElement
     importImageFile: (file: File) => Promise<string | null>

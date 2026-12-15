@@ -3,6 +3,8 @@
  *
  * 管理打开文档、活动标签、内容、光标和关闭流程；文件 IO 与会话存储由外部模块负责。
  */
+import { isLargeText } from './textFormat'
+import { refreshFileMode } from './documentMode'
 import { t } from '@/app/i18n'
 import { computed, ref } from 'vue'
 import { calculateDocumentStats } from './documentStats'
@@ -20,7 +22,7 @@ import type {
 } from './documentTypes'
 
 export const WELCOME_DOCUMENT_NAME = '欢迎使用 Lume.md'
-export const WELCOME_DOCUMENT_CONTENT = `# 欢迎使用 Lume
+const OLD_WELCOME_CONTENT = `# 欢迎使用 Lume
 
 Lume 是一款面向个人创作与本地知识管理的桌面 Markdown 编辑器。
 
@@ -62,8 +64,18 @@ console.log(greet('Lume'))
 开始你的创作之旅吧！
 `
 
+export const WELCOME_DOCUMENT_CONTENT = OLD_WELCOME_CONTENT.replace(
+  '左侧编辑，右侧即时预览',
+  '在所见即所得和源码视图间切换',
+)
+  .replace(
+    '直接在左侧编辑区输入 Markdown 内容，右侧预览区会实时渲染。',
+    '直接输入 Markdown，或在状态栏选择代码语言。',
+  )
+  .replace('试试修改这段文字，看看右侧预览的变化！', '试试修改这段文字，或切换到源码视图。')
+
 // 只匹配旧版编辑器写回内置欢迎页的确定格式，不规整用户草稿。
-const NORMALIZED_WELCOME_CONTENT = WELCOME_DOCUMENT_CONTENT.replace(/^- /gm, '* ').replace(
+const NORMALIZED_WELCOME_CONTENT = OLD_WELCOME_CONTENT.replace(/^- /gm, '* ').replace(
   /\n---\n/,
   '\n***\n',
 )
@@ -160,6 +172,7 @@ function hydrateDocumentSession(session: DocumentSession | null) {
       document.isDirty = document.content !== document.savedContent
     }
     // 会话恢复不依赖编辑器模式，双击文件时也能立即复用未编辑欢迎页。
+    restoreWelcomeDocumentBaseline(document.id, OLD_WELCOME_CONTENT)
     restoreWelcomeDocumentBaseline(document.id, NORMALIZED_WELCOME_CONTENT)
     restoreWelcomeDocumentBaseline(document.id, LEGACY_NORMALIZED_WELCOME_CONTENT)
   }
@@ -255,10 +268,13 @@ function updateDocumentContent(id: string, text: string, markDirty = true) {
   const document = documents.value.find((item) => item.id === id)
   if (!document || document.content === text) return false
   if (markDirty) markDocumentEdited(id)
+  // 缩小大文件时保留源码视图和撤销历史。
+  if (isLargeText(document.content)) document.editorView = 'source'
   document.content = text
-  if (!text && document.detectedLanguage && document.kind !== 'file') {
+  // 清空后允许下一段代码重新识别，保留源码编辑器以便撤销。
+  if (!text && document.kind === 'draft' && document.detectedLanguage) {
     delete document.detectedLanguage
-    document.editorView = 'wysiwyg'
+    document.editorView = 'source'
   }
   if (markDirty) document.isDirty = text !== document.savedContent
   return true
@@ -450,6 +466,7 @@ function updateDocumentMetadata(
 ) {
   const document = documents.value.find((item) => item.id === id)
   if (!document) return false
+  if (metadata.name) refreshFileMode(document, metadata.name)
   Object.assign(document, metadata)
   if (document.path !== null) document.kind = 'file'
   if (metadata.isDirty === false) document.savedContent = document.content
@@ -465,6 +482,7 @@ const completeDocumentSave = (
   const document = documents.value.find((item) => item.id === id)
   if (!document) return
   if (document.content === sourceContent) document.content = saved.content
+  refreshFileMode(document, saved.name)
   document.name = saved.name
   document.path = saved.path
   document.kind = 'file'

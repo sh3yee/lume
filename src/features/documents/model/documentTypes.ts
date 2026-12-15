@@ -26,7 +26,9 @@ export interface OpenDocument {
   /** 旧会话可能缺少来源，无法确认的文档不自动复用。 */
   languageOverride?: string
   detectedLanguage?: string
-  editorView?: 'source' | 'preview' | 'wysiwyg' | 'split'
+  editorView?: 'source' | 'wysiwyg'
+  richScrollTop?: number
+  lineEnding?: '\n' | '\r\n'
   kind?: DocumentKind
   name: string
   path: string | null

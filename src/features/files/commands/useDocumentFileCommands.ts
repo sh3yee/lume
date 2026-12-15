@@ -59,7 +59,7 @@ export function useDocumentFileCommands() {
     completeDocumentSave(document.id, snapshot.content, saved)
     // 并发编辑仍可能引用暂存图片，等后续完整保存成功后再清理。
     if (document.content === saved.content)
-      await clearDocumentImageStaging(document.id, snapshot.content)
+      await clearDocumentImageStaging(document.id, saved.imageReplacements, saved.content)
     return true
   }
 

@@ -8,7 +8,8 @@
 import { t } from '@/app/i18n'
 import { computed } from 'vue'
 import SettingsSelect from './SettingsSelect.vue'
-import { codeLanguages } from '@/features/editor/source/languages'
+import { hasBom, lineEnding, isLargeText } from '@/features/documents/model/textFormat'
+import { languageOptions as getLanguageOptions } from '@/app/commands/languageOptions'
 import { PanelLeft } from 'lucide-vue-next'
 import { useDocument } from '@composables/useDocument'
 
@@ -19,17 +20,9 @@ const props = defineProps<{
 }>()
 
 const { cursor, stats, activeDocument } = useDocument()
-const languageOptions = computed(() => [
-  { value: '', label: t('自动识别') },
-  { value: 'Markdown', label: 'Markdown', divider: true },
-  { value: 'Text', label: t('纯文本') },
-  ...codeLanguages
-    .filter(({ name }) => name !== 'Markdown')
-    .sort((a, b) => a.name.localeCompare(b.name, 'en'))
-    .map(({ name }, index) => ({ value: name, label: name, divider: index === 0 })),
-])
-
+const languageOptions = computed(getLanguageOptions)
 const emit = defineEmits<{
+  'change-eol': [eol: string]
   'change-language': [language: string]
   'toggle-sidebar': []
 }>()
@@ -64,7 +57,24 @@ const emit = defineEmits<{
         searchable
         @change="emit('change-language', $event)"
       />
-      <span class="lume-statusbar__encoding">UTF-8</span>
+      <SettingsSelect
+        id="document-eol"
+        :key="activeDocument.id + 'eol'"
+        :label="t('换行符')"
+        :value="lineEnding(activeDocument)"
+        :options="[
+          { value: '\n', label: 'LF' },
+          { value: '\r\n', label: 'CRLF' },
+        ]"
+        :container="container"
+        compact
+        status-bar
+        @change="emit('change-eol', $event)"
+      />
+      <span class="lume-statusbar__encoding">{{
+        hasBom(activeDocument.content) ? 'UTF-8 BOM' : 'UTF-8'
+      }}</span>
+      <span v-if="isLargeText(activeDocument.content)" role="status">{{ t('大文件模式') }}</span>
     </div>
 
     <div class="lume-statusbar__right">
@@ -117,7 +127,7 @@ const emit = defineEmits<{
   height: 1px;
   overflow: hidden;
 }
-.lume-statusbar :deep(#document-language) {
+.lume-statusbar :deep(:is(#document-language, #document-eol)) {
   min-height: 0;
   height: 20px;
   margin-inline: -4px;
@@ -129,16 +139,16 @@ const emit = defineEmits<{
   background: transparent;
   cursor: pointer;
 }
-.lume-statusbar :deep(#document-language:hover),
-.lume-statusbar :deep(#document-language[aria-expanded='true']) {
+.lume-statusbar :deep(:is(#document-language, #document-eol):hover),
+.lume-statusbar :deep(:is(#document-language, #document-eol)[aria-expanded='true']) {
   color: var(--lume-accent-default);
 }
-.lume-statusbar :deep(#document-language:focus-visible) {
+.lume-statusbar :deep(:is(#document-language, #document-eol):focus-visible) {
   outline: 1px solid var(--lume-accent-default);
 }
 
 .lume-statusbar__encoding {
-  margin-left: 6px;
+  white-space: nowrap;
 }
 
 .lume-statusbar__item {
@@ -184,6 +194,16 @@ const emit = defineEmits<{
   background-color: var(--lume-border-strong);
 }
 
+@media (max-width: 620px) {
+  .lume-statusbar__right {
+    display: none;
+  }
+  .lume-statusbar__left {
+    gap: 6px;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+}
 @media (max-width: 699px) {
   .lume-statusbar__reading-time,
   .lume-statusbar__encoding {

@@ -1,3 +1,4 @@
+import type { DraftPasteHandlers } from '../source/plainDraft'
 import type { ImageInputAttributes } from '../wysiwyg/imageInput'
 import type { ImageClipboardOptions } from '@/features/images/editor/imageClipboard'
 import { type Editor } from '@milkdown/kit/core'
@@ -29,6 +30,7 @@ export { useSourceEmojiCompletion } from './emoji/useSourceEmojiCompletion'
 export function useWysiwygMarkdownExtensions(
   editor: Editor,
   options: ImageClipboardOptions & {
+    draftPaste: DraftPasteHandlers
     importImageFile: (file: File) => Promise<string | null>
     selectImages?: () => Promise<ImageInputAttributes[]>
     isDocumentActive: () => boolean
@@ -72,7 +74,10 @@ export function useWysiwygMarkdownExtensions(
   const mermaidEditor = useMermaidWysiwygExtension(mathEditor)
   const footnotesEditor = useFootnotesWysiwygExtension(mermaidEditor)
   const codeBlockEditor = useCodeBlockWysiwygExtension(footnotesEditor, options.onViewUpdate)
-  return useMarkdownPasteWysiwygExtension(useSearchWysiwygExtension(codeBlockEditor))
+  return useMarkdownPasteWysiwygExtension(
+    useSearchWysiwygExtension(codeBlockEditor),
+    options.draftPaste,
+  )
 }
 
 /** 按稳定顺序创建并配置 Preview Markdown 扩展。 */

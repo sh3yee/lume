@@ -1,15 +1,15 @@
 use crate::{
     error::LumeResult,
     services::{
-        workspace_scanner::{self, WorkspaceEntry},
+        workspace_scanner::{self, WorkspaceTree},
         workspace_watcher::{self, WorkspaceWatcherState},
     },
 };
 use tauri::{AppHandle, State};
 
 #[tauri::command]
-pub fn lume_read_workspace(path: String) -> LumeResult<Vec<WorkspaceEntry>> {
-    workspace_scanner::read_workspace(&path)
+pub fn lume_read_workspace(path: String, excluded: Vec<String>) -> LumeResult<WorkspaceTree> {
+    workspace_scanner::read_workspace(&path, &excluded)
 }
 
 #[tauri::command]
@@ -49,13 +49,12 @@ pub fn lume_start_workspace_watcher(
     app: AppHandle,
     state: State<'_, WorkspaceWatcherState>,
     workspace_path: String,
+    excluded: Vec<String>,
 ) -> LumeResult<()> {
-    workspace_watcher::start_workspace_watcher(app, state.inner().clone(), workspace_path)
+    workspace_watcher::start_workspace_watcher(app, state.inner().clone(), workspace_path, excluded)
 }
 
 #[tauri::command]
-pub fn lume_stop_workspace_watcher(
-    state: State<'_, WorkspaceWatcherState>,
-) -> LumeResult<()> {
+pub fn lume_stop_workspace_watcher(state: State<'_, WorkspaceWatcherState>) -> LumeResult<()> {
     workspace_watcher::stop_workspace_watcher(state.inner())
 }

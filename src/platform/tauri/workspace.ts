@@ -20,8 +20,11 @@ export interface WorkspaceChangeBatch {
 
 const WORKSPACE_CHANGE_EVENT = 'lume://workspace-change'
 
-export function readWorkspace(path: string) {
-  return invokeCommand<WorkspaceEntry[]>('lume_read_workspace', { path })
+export function readWorkspace(path: string, excluded: string[]) {
+  return invokeCommand<{ entries: WorkspaceEntry[]; truncated: boolean }>('lume_read_workspace', {
+    path,
+    excluded,
+  })
 }
 
 export function createWorkspaceEntry(parentPath: string, name: string, isDirectory: boolean) {
@@ -44,8 +47,8 @@ export function deleteWorkspaceEntry(workspacePath: string, path: string) {
   return invokeCommand<void>('lume_delete_workspace_entry', { workspacePath, path })
 }
 
-export function startWorkspaceWatcher(workspacePath: string) {
-  return invokeCommand<void>('lume_start_workspace_watcher', { workspacePath })
+export function startWorkspaceWatcher(workspacePath: string, excluded: string[]) {
+  return invokeCommand<void>('lume_start_workspace_watcher', { workspacePath, excluded })
 }
 
 export function stopWorkspaceWatcher() {

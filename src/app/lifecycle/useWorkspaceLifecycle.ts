@@ -24,6 +24,7 @@ import {
   listenWorkspaceChanges,
   persistExpandedPaths,
   readWorkspaceDocument,
+  excludedNames,
   startWorkspaceWatcher,
   stopWorkspaceWatcher,
 } from '@/features/workspace/services/workspaceService'
@@ -124,7 +125,7 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
   async function restartWatcher(path: string | null) {
     if (!isTauri()) return
     await stopWorkspaceWatcher().catch(() => undefined)
-    if (path) await startWorkspaceWatcher(path)
+    if (path) await startWorkspaceWatcher(path, excludedNames.value)
   }
 
   async function reloadConflictedDocument() {
@@ -233,7 +234,7 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
             )
           completeDocumentSave(document.id, snapshot.content, saved)
           if (document.content === saved.content)
-            await clearDocumentImageStaging(document.id, snapshot.content)
+            await clearDocumentImageStaging(document.id, saved.imageReplacements, saved.content)
           saveErrors.delete(document.id)
           workspace.setAutoSaveError(saveErrors.values().next().value ?? null)
           recreateDeletedDocuments.delete(document.id)
@@ -312,7 +313,9 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
       if (document) {
         const snapshot = document.content
         const { readFile } = await import('@tauri-apps/plugin-fs')
-        const content = new TextDecoder('utf-8', { fatal: true }).decode(await readFile(path))
+        const content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+          await readFile(path),
+        )
         if (document.content !== snapshot) {
           workspace.setExternalConflict({
             documentId: document.id,
@@ -336,8 +339,9 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
   })
 
   const stopWorkspaceWatch = watch(
-    workspace.workspacePath,
-    (path) => {
+    [workspace.workspacePath, excludedNames],
+    ([path, excluded], [, previous]) => {
+      if (path && previous && excluded !== previous) void workspace.loadWorkspace(path)
       if (path && isTauri()) void refreshGitConflictPaths(path).catch(() => undefined)
       void restartWatcher(path).catch((error: unknown) =>
         showMessage(getWorkspaceErrorMessage(error)),

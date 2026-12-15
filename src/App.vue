@@ -66,9 +66,11 @@
       :language="editorLanguage"
       :sidebar-visible="sidebarVisible && !focusMode"
       @change-language="changeLanguage"
+      @change-eol="changeEol"
       @toggle-sidebar="toggleSidebar"
     />
     <CommandPalette
+      :key="Number(commandPalette.choosingLanguage.value)"
       :open="commandPaletteOpen"
       :items="commandPaletteItems"
       @close="closeCommandPalette"
@@ -151,7 +153,13 @@ import DocumentTabs from '@components/DocumentTabs.vue'
 import DocumentInspector from '@components/DocumentInspector.vue'
 import SideBar from '@components/SideBar.vue'
 import TextEditor from '@/features/editor/components/TextEditor.vue'
-import { detectLanguage, documentLanguage } from '@/features/editor/source/languages'
+import { isLargeText } from '@/features/documents/model/textFormat'
+import {
+  documentLanguage,
+  documentView,
+  selectLanguage,
+} from '@/features/documents/model/documentMode'
+import type { DraftCodeInput } from '@/features/editor/source/plainDraft'
 import WysiwygPane from '@components/WysiwygPane.vue'
 import StatusBar from '@components/StatusBar.vue'
 import SettingsDialog from '@components/SettingsDialog.vue'
@@ -229,8 +237,8 @@ const commandPalette = useCommandPalette({
   toggleFocusMode: () => {
     focusMode.value = !focusMode.value
   },
-  shouldOfferMarkdown: () =>
-    !!activeDocument.value.detectedLanguage && editorLanguage.value !== 'Markdown',
+  viewCommand: () => viewCommand.value,
+  changeLanguage,
   toggleViewMode: () => {
     toggleEditorView()
   },
@@ -253,22 +261,30 @@ const {
   requestCloseDocument,
   requestCloseDocuments,
 } = useDocument()
-function changeLanguage(language: string) {
+function changeEol(value: string) {
+  if (value !== '\n' && value !== '\r\n') return
   wysiwygPaneRef.value?.flushPendingMarkdown?.()
   const doc = activeDocument.value
-  doc.languageOverride = language || undefined
-  delete doc.detectedLanguage
-  const mode = language || detectLanguage(doc.name, doc.content)
-  if (!language && doc.kind !== 'file' && mode !== 'Markdown') doc.detectedLanguage = mode
-  doc.editorView = mode === 'Markdown' ? 'wysiwyg' : 'source'
+  doc.lineEnding = value
+  useDocument().updateDocumentContent(doc.id, doc.content.replace(/\r?\n/g, value))
+}
+
+function changeLanguage(language: string) {
+  wysiwygPaneRef.value?.flushPendingMarkdown?.()
+  selectLanguage(activeDocument.value, language)
 }
 
 const editorLanguage = computed(() => documentLanguage(activeDocument.value))
-const editorView = computed<ViewMode>(() => {
+const editorView = computed(() =>
+  documentView(activeDocument.value, editorLanguage.value, viewMode.value),
+)
+const viewCommand = computed(() => {
   const doc = activeDocument.value
-  if (editorLanguage.value !== 'Markdown') return 'source'
-  if (doc.editorView) return doc.editorView === 'wysiwyg' ? 'wysiwyg' : 'source'
-  return doc.kind === 'file' ? viewMode.value : 'wysiwyg'
+  if (isLargeText(doc.content)) return 'language'
+  if (editorLanguage.value === 'Markdown') return 'toggle'
+  return doc.kind !== 'file' && doc.detectedLanguage && !doc.languageOverride
+    ? 'markdown'
+    : 'language'
 })
 const initialEdit = ref<{
   id: string
@@ -276,7 +292,7 @@ const initialEdit = ref<{
   anchor: number
   origin?: { x: number; y: number }
 }>()
-async function enterCode(language: string, text: string, before: string, anchor: number) {
+async function enterCode({ language, text, before, anchor }: DraftCodeInput) {
   const doc = activeDocument.value
   const line = document
     .querySelector('.lume-wysiwyg-pane .ProseMirror > :first-child')
@@ -290,12 +306,12 @@ async function enterCode(language: string, text: string, before: string, anchor:
   initialEdit.value = undefined
 }
 function toggleEditorView() {
-  if (activeDocument.value.detectedLanguage && editorLanguage.value !== 'Markdown') {
-    changeLanguage('Markdown')
+  if (viewCommand.value === 'markdown') return changeLanguage('Markdown')
+  if (viewCommand.value === 'language') {
+    commandPalette.openLanguages()
     return
   }
-  if (editorLanguage.value === 'Markdown')
-    handleViewModeChange(editorView.value === 'source' ? 'wysiwyg' : 'source')
+  handleViewModeChange(editorView.value === 'source' ? 'wysiwyg' : 'source')
 }
 const activeGitConflict = computed(() =>
   getGitConflictWorkspace(activeDocument.value?.path ?? null),
@@ -350,7 +366,7 @@ const handleOpenExport = () => {
 
 const handleViewModeChange = (mode: ViewMode) => {
   wysiwygPaneRef.value?.flushPendingMarkdown?.()
-  activeDocument.value.editorView = mode
+  if (editorLanguage.value === 'Markdown') activeDocument.value.editorView = mode
   viewMode.value = mode
 }
 

@@ -15,13 +15,22 @@ Applies to repository version **0.8.5** and the current repository implementatio
 | Mode          | How it works                                                                                                                               | Useful for                                                               |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | WYSIWYG       | Edit formatted content directly. Typed syntax can turn into formatted content; use the selection toolbar and context menus for adjustments | Everyday writing, tables, tasks, images, and math                        |
-| Split preview | Edit Markdown source on the left and read the rendered result on the right, with synchronized scrolling                                    | Inspecting syntax, changing source in bulk, and viewing Mermaid diagrams |
+| Source | Edit Markdown directly with folding and search and replace | Inspect syntax and make bulk edits |
 
 Choose a mode under **Preferences → Editor**, or press `Ctrl+P` to open the command palette and run **Toggle editing mode**.
 
-Unless stated otherwise, instructions such as clicking to edit, using a floating toolbar, or converting a block through its context menu refer to **WYSIWYG mode**. In split view, make changes in the left source pane. The right preview does not modify the document directly; you can select and copy text or follow supported links and table of contents entries.
+Unless stated otherwise, instructions such as clicking to edit, using a floating toolbar, or converting a block through its context menu refer to **WYSIWYG mode**.
 
 Code examples show the Markdown saved in a file. To insert a complete example, paste it into the source pane, then switch back to WYSIWYG. Pasting directly into WYSIWYG also recognizes clear Markdown structures. Use `Ctrl+Shift+V` when you want to paste literal text.
+
+### Code and plain text
+
+Lume uses filenames to select a language and opens unmatched text files as plain text. New drafts can detect code as you type or paste. Use the status bar or **Change language mode** in the command palette to override detection. This preserves the filename. Save drafts with staged images as Markdown first.
+
+- Adjust indentation, auto-closing, wrapping, and highlighting in **Preferences → Editor**. The status bar shows encoding. Choose LF or CRLF to convert line endings.
+- Use `Alt+↑/↓` to move lines, `Ctrl+Shift+K` to delete a line, and `Ctrl+Alt+↑/↓` to add cursors. These commands are also available in the context menu.
+- At 1,048,576 UTF-16 code units, source mode disables syntax highlighting, folding and match decorations. Files up to 10 MiB can be opened.
+- Change excluded folder names in **Preferences → General** on desktop. The tree and file watcher share limits of 5,000 entries and 32 levels.
 
 This guide uses `Ctrl` for Windows / Linux shortcuts. On macOS, generally substitute `Command`. `Enter` means the Return key.
 
@@ -67,7 +76,7 @@ Open **Preferences → Markdown**.
 | Subscript             | On      | Render `H~2~O` with a subscript                                   |
 | Superscript           | On      | Render `X^2^` with a superscript                                  |
 | Inline math           | On      | Render `$...$` inline formulas; this does not control math blocks |
-| Mermaid diagrams      | On      | Render `mermaid` code blocks in split preview                     |
+| Mermaid diagrams | On | Process `mermaid` code blocks |
 | Automatic links       | On      | Recognize plain URLs and similar addresses as links               |
 | Emoji                 | On      | Display emoji shortcodes and offer completion                     |
 | GitHub callout styles | On      | Apply styles to the five supported callout types                  |
@@ -153,7 +162,7 @@ Lists, tables, code, math, and HTML source editors have their own Enter behavior
 3. Click the checkbox to change its state, or choose **Toggle task status** in the context menu.
 4. Press `Enter` in a nonempty task item to create a new incomplete task. It does not inherit the previous task's checked state.
 
-Tasks can be nested and support ordinary inline formatting. Checkboxes in split preview are read-only. Change `[ ]` / `[x]` in the source pane or switch back to WYSIWYG to toggle them.
+Tasks can be nested and support ordinary inline formatting. Change `[ ]` / `[x]` in the source pane or switch back to WYSIWYG to toggle them.
 
 ### Fenced code blocks
 
@@ -240,7 +249,7 @@ A thought deserves an additional explanation[^reading].
 - `Ctrl+click` a reference to jump to its definition, or choose **Go to / Edit footnote definition** in the context menu.
 - Click `↩` in the definition to return to its reference.
 
-Changing a reference identifier does not automatically create a matching definition. An unresolved identifier may return to literal source text; add or update the definition as well. Split preview displays footnotes and supports navigation between references and definitions.
+Changing a reference identifier does not automatically create a matching definition. An unresolved identifier may return to literal source text; add or update the definition as well.
 
 ### Horizontal rules
 
@@ -310,9 +319,6 @@ flowchart LR
 
 - Create a code block, set its language to `mermaid`, and enter the diagram source.
 - **WYSIWYG displays an editable code block.** Language selection, copying, and exit behavior follow the code-block rules.
-- Switch to split preview to render the diagram on the right. Mermaid supports diagram types such as flowcharts and sequence diagrams.
-- Turn off **Preferences → Markdown → Mermaid diagrams** to display code in the preview instead.
-- Invalid syntax retains the code and reports a rendering failure. Correct the left-hand source and check the preview again.
 
 Lume does not currently provide dedicated rendering for standalone `sequence` or `flow` / `flowchart` fences. Use the corresponding syntax inside a `mermaid` fence instead.
 
@@ -336,7 +342,6 @@ Lume does not currently provide dedicated rendering for standalone `sequence` or
 
 - In WYSIWYG, use `Ctrl+click` or **Open link** in the context menu. An ordinary click is primarily for editing.
 - The context menu also provides **Copy link address**, **Edit link address**, and **Remove link**. Removing a link keeps its text.
-- In split preview, click a supported link directly to open it. An existing text selection takes priority over navigation.
 
 Web links support HTTP(S). Local `.md`, `.markdown`, and `.txt` links require the desktop app. Relative paths are based on the current saved document's folder; save an untitled document first.
 
@@ -349,8 +354,6 @@ Web links support HTTP(S). Local `.md`, `.markdown`, and `.txt` links require th
 ```
 
 Use `Ctrl+click` in WYSIWYG to jump to a heading with a matching anchor. The document table of contents and right outline also provide navigation.
-
-The two modes do not yet use the same heading anchor rules. Split preview generates internal numeric identifiers, so a handwritten fragment such as `#reading-plan` may not find its target there. Prefer the generated table of contents or right outline for navigation across modes.
 
 A fragment in a local file link, such as `other.md#section`, currently opens the file without automatically navigating to the heading in that other file.
 
@@ -464,7 +467,7 @@ A small step completed today :smile: :sparkles:
 - With **Emoji** enabled, supported shortcodes display as emoji. You can also enter Unicode emoji directly.
 - After typing an incomplete shortcode such as `:smi`, press `Escape` to open completion manually. Preferences can enable automatic completion instead.
 - Use Up / Down to choose a candidate and `Enter` or `Tab` to insert it. Press `Escape` again to close the list.
-- Completion is available in WYSIWYG and the split-view source pane. The source pane inserts `:name:`, which the preview renders as an emoji.
+- Use emoji completion in WYSIWYG or enter `:name:` in source mode.
 - Code, math, link destinations, and HTML source do not trigger ordinary text emoji completion. Unknown shortcodes remain text.
 
 ### Inline math
@@ -648,7 +651,7 @@ These formatting shortcuts primarily apply to **WYSIWYG text**. Code, HTML sourc
 | Show / Hide outline and statistics           | `Ctrl+Shift+O`                             |
 | Focus the visible selection toolbar          | `Alt+F10`                                  |
 
-Find and replace currently works in WYSIWYG mode. View matches, move to the previous or next match, replace the current match, or replace all. It performs text matching rather than regular-expression search and does not edit every object's internal source, such as image addresses or formula attributes.
+In source mode use `Ctrl+F` to find, `Ctrl+H` to replace, and `Ctrl+Alt+G` to jump to a line. WYSIWYG supports text search and replace.
 
 ### Customize application shortcuts
 
@@ -660,9 +663,9 @@ File actions, image insertion, preferences, the command palette, and view action
 
 | Area                                   | Current behavior                                                                                                           |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Mermaid                                | Edit code in WYSIWYG; view diagrams in split preview                                                                       |
+| Mermaid | Edit diagram definitions directly |
 | Standalone Sequence / Flowchart fences | No dedicated rendering; use Mermaid syntax                                                                                 |
-| Source find and replace                | Does not yet provide the same find-and-replace panel as WYSIWYG                                                            |
+| Source find and replace | Supports regex, whole words, and case sensitivity |
 | Handwritten heading anchors            | Anchor rules differ between modes; prefer the table of contents or outline across modes                                    |
 | Email and other protocols              | Displaying or saving an address does not imply support for opening its external app                                        |
 | Headings in other files                | Supported local files can open, but their fragments are not automatically located                                          |

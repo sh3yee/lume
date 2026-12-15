@@ -35,6 +35,7 @@ const {
   workspaceEntries,
   expandedPaths,
   workspaceLoading,
+  workspaceTruncated,
   workspaceError,
   workspaceName,
   visibleWorkspaceEntries,
@@ -217,7 +218,8 @@ async function confirmCreate() {
   const directory = contextDirectoryPath.value
   let name = createName.value.trim()
   if (!directory || !name || !createKind.value) return
-  if (createKind.value === 'file' && !name.includes('.')) name += '.md'
+  if (createKind.value === 'file' && !name.includes('.') && !/^(dockerfile|makefile)$/i.test(name))
+    name += '.md'
 
   const kind = createKind.value
   const path = await createWorkspaceEntry(directory, name, kind === 'directory')
@@ -480,6 +482,9 @@ onBeforeUnmount(() => {
           <X :size="13" />
         </button>
       </div>
+      <p v-if="workspaceTruncated" role="status" class="lume-sidebar__error">
+        {{ t('工作区超过 5000 项或 32 层，部分文件未显示和监听。可在通用设置中排除目录。') }}
+      </p>
       <p v-if="workspaceError" class="lume-sidebar__error">{{ workspaceError }}</p>
     </div>
     <Teleport to="body">

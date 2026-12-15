@@ -31,10 +31,6 @@ Lume works directly with ordinary Markdown files on your device. No account is r
 
 ![Lume light theme: WYSIWYG writing, document list, and heading outline](docs/assets/lume-light.jpg)
 
-**Keep the Markdown in view.** Split view combines source highlighting and line numbers with a live preview and synchronized scrolling.
-
-![Lume split view: Markdown source alongside the rendered document](docs/assets/lume-split-view.jpg)
-
 <details>
 <summary>Dark theme and preferences</summary>
 
@@ -55,7 +51,7 @@ Screenshots were captured from the current browser preview with an English inter
 ### Write the way you prefer
 
 - **WYSIWYG editing** — Edit formatted text directly. Use Markdown input, the selection toolbar, or context menus to format and insert content.
-- **Source and live preview** — Switch to split view when you want to work with Markdown syntax and see the result alongside it.
+- **Source and code editing** includes syntax highlighting, folding, multiple cursors, regex search and replace, and line ending conversion. Choose a language from the status bar or command palette.
 - **Focus mode** — Hide the file panel, outline, and document tabs to make more room for writing.
 - **Comfortable typography** — Choose the writing font, size, line spacing, and page width. Set interface fonts and outline size separately.
 - **Your preferred appearance** — Light, dark, and system themes, plus Simplified Chinese and English interfaces. Document tabs and the status bar can be hidden independently.
@@ -92,7 +88,7 @@ For syntax examples, editing interactions, and differences between modes, see th
 | Links and references      | Edit inline and reference links, follow heading anchors, and work with footnotes                                  |
 | Code                      | Choose a code language, edit with syntax highlighting, and copy a code block                                      |
 | Math                      | Write inline and block LaTeX equations and view their rendered form                                               |
-| Mermaid                   | Edit `mermaid` code blocks in WYSIWYG mode; render diagrams in split-view preview                                 |
+| Mermaid                   | Edit `mermaid` code blocks in WYSIWYG mode; write diagram definitions in source mode                                 |
 | Document structure        | Edit YAML front matter and insert a clickable heading list with a standalone `[toc]` marker                       |
 | Alerts                    | Use GitHub-style `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, and `CAUTION` blocks                                      |
 | Extra inline formatting   | Use `==highlight==`, `H~2~O` subscripts, and `X^2^` superscripts, enabled by default                                |
@@ -116,8 +112,8 @@ Set these rules under **Preferences → Images**. An uploader is optional; local
 ## Getting started
 
 1. Visit [Releases](https://github.com/sh3yee/lume/releases) and choose an installer for your system. Lume targets Windows, macOS (Apple Silicon and Intel), and Linux; check each release for available assets.
-2. Open an existing `.md` or `.markdown` file, create a document, or open a local folder as your workspace.
-3. Start writing in the default WYSIWYG mode. Use **Preferences → Editor** or the command palette to switch to source and preview.
+2. Open a Markdown, code, or plain text file, create a document, or open a local folder as your workspace.
+3. Start writing in the default WYSIWYG mode. Use **Preferences → Editor** or the command palette to switch to source mode.
 4. Save a new document to choose its file location. Subsequent edits to saved files are autosaved in the desktop app.
 5. Use the outline to navigate, or adjust typography and appearance in preferences to settle into your writing space.
 
@@ -147,7 +143,7 @@ Lume is in early development; the current repository version is **0.8.5**. The i
 
 The English interface is available, but its audience and usage are still uncertain, so it has had less real-world validation. Some layouts may not yet accommodate longer English labels: text can be clipped, wrap awkwardly, or outgrow a button or input. Reports and screenshots of these issues are welcome and will help guide further English-language improvements.
 
-Workspace-wide full-text search, recent-file history, and source-editor find and replace are not yet available. Future work will mainly focus on optional WebDAV and Git sync, self-hosted storage, and Baidu Netdisk / Alibaba Cloud Drive integrations. These integrations are planned, not currently available; see the [roadmap](docs/roadmap.md).
+Workspace-wide full-text search and recent-file history are not yet available. Future work will mainly focus on optional WebDAV and Git sync, self-hosted storage, and Baidu Netdisk / Alibaba Cloud Drive integrations. These integrations are planned, not currently available; see the [roadmap](docs/roadmap.md).
 
 Found a problem or have an idea? [Open an issue](https://github.com/sh3yee/lume/issues) with the steps to reproduce, your operating system, and a screenshot where helpful. Please remove private content from examples. Contributions are welcome; setup and development details live in the [development guide](docs/development.md).
 

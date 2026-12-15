@@ -17,7 +17,7 @@ const isStagedSource = (source: string, documentId: string) =>
   source.startsWith(`lume-staged://${documentId}/`) ||
   source.replace(/\\+/g, '/').toLowerCase().includes(`/image-staging/${documentId.toLowerCase()}/`)
 
-const collectStagedSources = (content: string, documentId: string) => {
+export const collectStagedSources = (content: string, documentId: string) => {
   if (!/image-staging|lume-staged:\/\//i.test(content)) return []
   return [...new Set(collectMarkdownImageReferences(content).map((image) => image.src))].filter(
     (source) => isStagedSource(source, documentId),
@@ -86,9 +86,15 @@ export async function prepareDocumentImages(
   return { content: replaceMarkdownImageSources(content, imageReplacements), imageReplacements }
 }
 
-export async function clearDocumentImageStaging(documentId: string, content?: string) {
-  const sources = content === undefined ? undefined : collectStagedSources(content, documentId)
-  if (sources && !sources.length) return
+export async function clearDocumentImageStaging(
+  documentId: string,
+  replacements: Map<string, string>,
+  content: string,
+) {
+  const sources = [...replacements.keys()].filter(
+    (src) => isStagedSource(src, documentId) && !content.includes(src),
+  )
+  if (!sources.length) return
   await clearStagedImages(documentId, sources).catch((error) => {
     console.warn('清理图片暂存区失败:', error)
   })

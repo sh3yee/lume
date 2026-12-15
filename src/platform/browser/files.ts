@@ -1,5 +1,5 @@
 import { t } from '@/app/i18n'
-import { textExtensions } from '@/features/files/textFiles'
+import { isTextPath } from '@/features/files/textFiles'
 export interface BrowserDocumentFile {
   content: string
   name: string
@@ -11,11 +11,13 @@ export function openBrowserDocument(): Promise<BrowserDocumentFile | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = textExtensions.map((ext) => '.' + ext).join(',')
+
     input.style.display = 'none'
     input.onchange = () => {
       const file = input.files?.[0]
       if (!file) return resolve(null)
+      if (!isTextPath(file.name)) return reject(new Error(t('不支持此文本文件扩展名')))
+      if (file.size > 10 * 1024 * 1024) return reject(new Error(t('文本文件不能超过 10 MiB')))
       void file
         .arrayBuffer()
         .then((bytes) => {

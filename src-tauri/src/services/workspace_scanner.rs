@@ -27,6 +27,14 @@ pub struct WorkspaceFileStamp {
 }
 
 pub(crate) fn is_text_path(path: &Path) -> bool {
+    if let Some(name) = path.file_name().and_then(|value| value.to_str()) {
+        if include_str!("../../../src/features/files/text-names.txt")
+            .split_whitespace()
+            .any(|candidate| name.eq_ignore_ascii_case(candidate))
+        {
+            return true;
+        }
+    }
     let Some(extension) = path.extension().and_then(|value| value.to_str()) else {
         return false;
     };
@@ -35,58 +43,88 @@ pub(crate) fn is_text_path(path: &Path) -> bool {
         .any(|candidate| extension.eq_ignore_ascii_case(candidate))
 }
 
-fn scan(directory: &Path, depth: usize, count: &mut usize) -> LumeResult<Vec<WorkspaceEntry>> {
-    if depth > MAX_WORKSPACE_DEPTH || *count >= MAX_WORKSPACE_ENTRIES {
-        return Ok(Vec::new());
-    }
-    let mut entries = Vec::new();
-    for entry in std::fs::read_dir(directory)? {
-        if *count >= MAX_WORKSPACE_ENTRIES {
-            break;
-        }
-        let entry = match entry {
-            Ok(value) => value,
-            Err(_) => continue,
-        };
-        let path = entry.path();
-        let metadata = match std::fs::symlink_metadata(&path) {
-            Ok(value) => value,
-            Err(_) => continue,
-        };
-        if metadata.file_type().is_symlink() {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if name.eq_ignore_ascii_case(".git") { continue; }
-        if metadata.is_dir() {
-            let children = scan(&path, depth + 1, count).unwrap_or_default();
-            *count += 1;
-            entries.push(WorkspaceEntry {
-                name,
-                path: path.to_string_lossy().into_owned(),
-                is_directory: true,
-                children,
-            });
-        } else if metadata.is_file() && is_text_path(&path) {
-            *count += 1;
-            entries.push(WorkspaceEntry {
-                name,
-                path: path.to_string_lossy().into_owned(),
-                is_directory: false,
-                children: Vec::new(),
-            });
-        }
-    }
-    entries.sort_by(|left, right| {
-        right
-            .is_directory
-            .cmp(&left.is_directory)
-            .then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
-    });
-    Ok(entries)
+#[derive(Serialize)]
+pub struct WorkspaceTree {
+    entries: Vec<WorkspaceEntry>,
+    truncated: bool,
 }
 
-pub fn read_workspace(path: &str) -> LumeResult<Vec<WorkspaceEntry>> {
+// 树和轮询共用遍历顺序、过滤与计数，避免展示的文件未被监听。
+struct Scan<'a> {
+    excluded: &'a [String],
+    count: usize,
+    truncated: bool,
+    stamps: Option<HashMap<String, WorkspaceFileStamp>>,
+}
+
+impl Scan<'_> {
+    fn visit(&mut self, directory: &Path, depth: usize) -> LumeResult<Vec<WorkspaceEntry>> {
+        let mut entries = Vec::new();
+        for entry in std::fs::read_dir(directory)?.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.eq_ignore_ascii_case(".git") {
+                continue;
+            }
+            let path = entry.path();
+            let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+                continue;
+            };
+            let is_directory = metadata.is_dir();
+            if metadata.file_type().is_symlink()
+                || (is_directory
+                    && self
+                        .excluded
+                        .iter()
+                        .any(|item| name.eq_ignore_ascii_case(item)))
+                || (!is_directory && (!metadata.is_file() || !is_text_path(&path)))
+            {
+                continue;
+            }
+            if depth > MAX_WORKSPACE_DEPTH || self.count >= MAX_WORKSPACE_ENTRIES {
+                self.truncated = true;
+                break;
+            }
+            self.count += 1;
+            let key = path.to_string_lossy().into_owned();
+            if let Some(stamps) = &mut self.stamps {
+                let modified_millis = metadata
+                    .modified()
+                    .ok()
+                    .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                    .map_or(0, |time| time.as_millis());
+                stamps.insert(
+                    key.clone(),
+                    WorkspaceFileStamp {
+                        modified_millis,
+                        size: if is_directory { 0 } else { metadata.len() },
+                        is_directory,
+                    },
+                );
+            }
+            let children = if is_directory {
+                self.visit(&path, depth + 1).unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            if self.stamps.is_none() {
+                entries.push(WorkspaceEntry {
+                    name,
+                    path: key,
+                    is_directory,
+                    children,
+                });
+            }
+        }
+        entries.sort_by(|a, b| {
+            b.is_directory
+                .cmp(&a.is_directory)
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        });
+        Ok(entries)
+    }
+}
+
+pub fn read_workspace(path: &str, excluded: &[String]) -> LumeResult<WorkspaceTree> {
     let root = Path::new(path);
     let metadata = std::fs::symlink_metadata(root)?;
     if metadata.file_type().is_symlink() || !metadata.is_dir() {
@@ -94,7 +132,17 @@ pub fn read_workspace(path: &str) -> LumeResult<Vec<WorkspaceEntry>> {
             "工作区路径必须是普通目录".to_string(),
         ));
     }
-    scan(root, 0, &mut 0)
+    let mut scan = Scan {
+        excluded,
+        count: 0,
+        truncated: false,
+        stamps: None,
+    };
+    let entries = scan.visit(root, 0)?;
+    Ok(WorkspaceTree {
+        entries,
+        truncated: scan.truncated,
+    })
 }
 
 pub fn create_workspace_entry(
@@ -123,9 +171,7 @@ pub fn create_workspace_entry(
         std::fs::create_dir(&path)?;
     } else {
         if !is_text_path(&path) {
-            return Err(LumeError::InvalidPath(
-                "不支持此文本文件扩展名".to_string(),
-            ));
+            return Err(LumeError::InvalidPath("不支持此文本文件扩展名".to_string()));
         }
         OpenOptions::new()
             .write(true)
@@ -138,7 +184,9 @@ pub fn create_workspace_entry(
 fn canonical_workspace_path(workspace_path: &str) -> LumeResult<PathBuf> {
     let root = std::fs::canonicalize(workspace_path)?;
     if !root.is_dir() {
-        return Err(LumeError::InvalidPath("工作区路径必须是普通目录".to_string()));
+        return Err(LumeError::InvalidPath(
+            "工作区路径必须是普通目录".to_string(),
+        ));
     }
     Ok(root)
 }
@@ -146,7 +194,9 @@ fn canonical_workspace_path(workspace_path: &str) -> LumeResult<PathBuf> {
 fn ensure_workspace_descendant(root: &Path, path: &Path) -> LumeResult<PathBuf> {
     let canonical = std::fs::canonicalize(path)?;
     if !canonical.starts_with(root) {
-        return Err(LumeError::InvalidPath("不能操作工作区之外的路径".to_string()));
+        return Err(LumeError::InvalidPath(
+            "不能操作工作区之外的路径".to_string(),
+        ));
     }
     Ok(canonical)
 }
@@ -191,9 +241,7 @@ pub fn rename_workspace_entry(
         .ok_or_else(|| LumeError::InvalidPath("无法确定父目录".to_string()))?;
     let destination = ensure_destination(&root, &parent.to_string_lossy(), new_name)?;
     if source.is_file() && !is_text_path(&destination) {
-        return Err(LumeError::InvalidPath(
-            "不支持此文本文件扩展名".to_string(),
-        ));
+        return Err(LumeError::InvalidPath("不支持此文本文件扩展名".to_string()));
     }
     std::fs::rename(source, &destination)?;
     Ok(destination.to_string_lossy().into_owned())
@@ -232,68 +280,23 @@ pub fn delete_workspace_entry(workspace_path: &str, path: &str) -> LumeResult<()
     Ok(())
 }
 
-fn collect_file_stamps(
-    directory: &Path,
-    depth: usize,
-    count: &mut usize,
-    stamps: &mut HashMap<String, WorkspaceFileStamp>,
-) {
-    if depth > MAX_WORKSPACE_DEPTH || *count >= MAX_WORKSPACE_ENTRIES {
-        return;
+pub fn workspace_file_stamps(
+    path: &str,
+    excluded: &[String],
+) -> LumeResult<HashMap<String, WorkspaceFileStamp>> {
+    let root = Path::new(path);
+    let metadata = std::fs::symlink_metadata(root)?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err(LumeError::InvalidPath(
+            "工作区路径必须是普通目录".to_string(),
+        ));
     }
-    let Ok(entries) = std::fs::read_dir(directory) else {
-        return;
+    let mut scan = Scan {
+        excluded,
+        count: 0,
+        truncated: false,
+        stamps: Some(HashMap::new()),
     };
-    for entry in entries.flatten() {
-        if *count >= MAX_WORKSPACE_ENTRIES {
-            break;
-        }
-        if entry.file_name().to_string_lossy().eq_ignore_ascii_case(".git") { continue; }
-        let path = entry.path();
-        let Ok(metadata) = std::fs::symlink_metadata(&path) else {
-            continue;
-        };
-        if metadata.file_type().is_symlink() {
-            continue;
-        }
-        if metadata.is_dir() {
-            *count += 1;
-            let modified_millis = metadata
-                .modified()
-                .ok()
-                .and_then(|value| value.duration_since(UNIX_EPOCH).ok())
-                .map_or(0, |value| value.as_millis());
-            stamps.insert(
-                path.to_string_lossy().into_owned(),
-                WorkspaceFileStamp {
-                    modified_millis,
-                    size: 0,
-                    is_directory: true,
-                },
-            );
-            collect_file_stamps(&path, depth + 1, count, stamps);
-        } else if metadata.is_file() && is_text_path(&path) {
-            *count += 1;
-            let modified_millis = metadata
-                .modified()
-                .ok()
-                .and_then(|value| value.duration_since(UNIX_EPOCH).ok())
-                .map_or(0, |value| value.as_millis());
-            stamps.insert(
-                path.to_string_lossy().into_owned(),
-                WorkspaceFileStamp {
-                    modified_millis,
-                    size: metadata.len(),
-                    is_directory: false,
-                },
-            );
-        }
-    }
-}
-
-pub fn workspace_file_stamps(path: &str) -> LumeResult<HashMap<String, WorkspaceFileStamp>> {
-    let root = canonical_workspace_path(path)?;
-    let mut stamps = HashMap::new();
-    collect_file_stamps(&root, 0, &mut 0, &mut stamps);
-    Ok(stamps)
+    scan.visit(root, 0)?;
+    Ok(scan.stamps.unwrap_or_default())
 }

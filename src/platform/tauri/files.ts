@@ -13,7 +13,10 @@ export async function openDocument() {
   const { open } = await import('@tauri-apps/plugin-dialog')
   const selected = await open({
     multiple: false,
-    filters: [{ name: t('文本文件'), extensions: textExtensions }],
+    filters: [
+      { name: t('文本文件'), extensions: textExtensions },
+      { name: t('所有文件'), extensions: ['*'] },
+    ],
   })
   if (typeof selected !== 'string') return null
   return readDroppedMarkdownFile(selected)

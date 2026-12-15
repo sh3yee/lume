@@ -59,7 +59,9 @@ impl WorkspaceWatcherState {
     }
 
     fn is_current(&self, generation: u64) -> bool {
-        self.0.lock().is_ok_and(|control| control.generation == generation)
+        self.0
+            .lock()
+            .is_ok_and(|control| control.generation == generation)
     }
 }
 
@@ -80,9 +82,10 @@ fn compare_snapshots(
     let mut renamed_deleted = Vec::new();
 
     for (previous_path, previous_stamp) in &deleted {
-        let candidates: Vec<_> = created.iter().filter(|(path, stamp)| {
-            !renamed_created.contains(path) && *stamp == *previous_stamp
-        }).collect();
+        let candidates: Vec<_> = created
+            .iter()
+            .filter(|(path, stamp)| !renamed_created.contains(path) && *stamp == *previous_stamp)
+            .collect();
         if let [candidate] = candidates.as_slice() {
             let (path, _) = *candidate;
             renamed_created.push(path);
@@ -126,9 +129,10 @@ pub fn start_workspace_watcher(
     app: AppHandle,
     state: WorkspaceWatcherState,
     workspace_path: String,
+    excluded: Vec<String>,
 ) -> LumeResult<()> {
     let generation = state.next_generation()?;
-    let mut previous = workspace_scanner::workspace_file_stamps(&workspace_path)?;
+    let mut previous = workspace_scanner::workspace_file_stamps(&workspace_path, &excluded)?;
     thread::spawn(move || {
         while state.is_current(generation) {
             thread::sleep(WATCH_INTERVAL);
@@ -136,7 +140,8 @@ pub fn start_workspace_watcher(
                 break;
             }
             let started = Instant::now();
-            let Ok(current) = workspace_scanner::workspace_file_stamps(&workspace_path) else {
+            let Ok(current) = workspace_scanner::workspace_file_stamps(&workspace_path, &excluded)
+            else {
                 continue;
             };
             let changes = compare_snapshots(&previous, &current);

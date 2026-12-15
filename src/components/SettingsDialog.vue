@@ -42,9 +42,22 @@ import { useShortcutPreference } from '@/app/preferences/useShortcutPreference'
 import InterfaceFontSettings from './InterfaceFontSettings.vue'
 import FontSelect from './FontSelect.vue'
 import SettingsSelect from './SettingsSelect.vue'
+import { codePreferences as code } from '@/app/preferences/codePreferences'
+import { workspaceExcludes, defaultExcludes } from '@/features/workspace/services/workspaceService'
+
 import ShortcutSettings from './ShortcutSettings.vue'
 
 import type { ViewMode } from '@/app/preferences/useLayoutPreference'
+
+const codeSwitches = [
+  ['tabs', '使用 Tab 缩进'],
+  ['autoClose', '自动闭合括号和引号'],
+  ['wrap', '自动换行'],
+  ['whitespace', '显示空格和制表符'],
+  ['activeLine', '高亮当前行'],
+  ['brackets', '高亮匹配括号'],
+] as const
+
 type WritingWidth = 'compact' | 'comfortable' | 'wide'
 type SettingsCategory =
   'general' | 'editor' | 'markdown' | 'appearance' | 'images' | 'git' | 'shortcuts' | 'about'
@@ -133,7 +146,7 @@ const markdownSettingsGroups = computed<MarkdownSettingsGroup[]>(() => [
       {
         id: 'mermaid',
         label: t('Mermaid 图表'),
-        description: t('在预览中将 mermaid 代码块渲染为流程图、时序图等图表。'),
+        description: t('导出时将 mermaid 代码块渲染为流程图、时序图等图表。'),
       },
     ],
   },
@@ -301,6 +314,26 @@ onBeforeUnmount(() => dialogRef.value?.close())
               :container="dialogRef"
               @change="setLanguage"
             />
+            <div v-if="isTauri()" class="workspace-exclusions">
+              <label for="workspace-exclusions" class="lume-settings__label">{{
+                t('工作区排除目录')
+              }}</label>
+              <p id="workspace-exclusions-help" class="lume-settings__hint">
+                {{ t('按目录名排除，用逗号分隔。始终忽略 .git。') }}
+              </p>
+              <input
+                id="workspace-exclusions"
+                v-model.lazy="workspaceExcludes"
+                name="workspace-exclusions"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="workspace-exclusions-help"
+              />
+              <button type="button" @click="workspaceExcludes = defaultExcludes">
+                {{ t('恢复默认目录') }}
+              </button>
+            </div>
           </section>
 
           <section v-if="activeCategory === 'editor'" class="lume-settings__section">
@@ -348,6 +381,35 @@ onBeforeUnmount(() => dialogRef.value?.close())
             </div>
           </section>
 
+          <section
+            v-if="activeCategory === 'editor'"
+            class="lume-settings__section lume-settings__section--divided"
+          >
+            <h3 class="lume-settings__label">{{ t('代码与源码') }}</h3>
+            <SettingsSelect
+              id="code-indent"
+              :label="t('缩进宽度')"
+              :value="code.width"
+              :options="[2, 4, 8].map((value) => ({ value, label: String(value) }))"
+              :container="dialogRef"
+              @change="code.width = $event"
+            />
+            <button
+              v-for="[key, label] in codeSwitches"
+              :key="key"
+              type="button"
+              role="switch"
+              :aria-checked="code[key]"
+              class="lume-settings__option lume-settings__option--toggle"
+              :class="{ 'lume-settings__option--active': code[key] }"
+              @click="code[key] = !code[key]"
+            >
+              <span class="lume-settings__option-copy"
+                ><strong>{{ t(label) }}</strong></span
+              >
+              <span class="lume-settings__check" aria-hidden="true"></span>
+            </button>
+          </section>
           <section
             v-if="activeCategory === 'editor'"
             class="lume-settings__section lume-settings__section--divided"
@@ -1379,5 +1441,32 @@ onBeforeUnmount(() => dialogRef.value?.close())
   .lume-settings__theme-options {
     grid-template-columns: 1fr;
   }
+}
+.workspace-exclusions {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  min-width: 0;
+}
+.workspace-exclusions input,
+.workspace-exclusions button {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--lume-border-subtle);
+  border-radius: var(--lume-radius-sm);
+  font: inherit;
+  color: inherit;
+  background: var(--lume-bg-surface-raised);
+}
+.workspace-exclusions button {
+  justify-self: start;
+  cursor: pointer;
+}
+.workspace-exclusions button:hover {
+  color: var(--lume-accent-default);
+}
+.workspace-exclusions :focus-visible {
+  outline: 2px solid var(--lume-accent-default);
+  outline-offset: 2px;
 }
 </style>

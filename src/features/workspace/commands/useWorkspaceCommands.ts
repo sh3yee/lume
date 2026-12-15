@@ -49,9 +49,10 @@ export function useWorkspaceCommands() {
     store.setWorkspaceLoading(true)
     store.setWorkspaceError(null)
     try {
-      const entries = await loadWorkspaceEntries(path)
+      const { entries, truncated } = await loadWorkspaceEntries(path)
       const expandedPaths = store.workspacePath.value !== path ? getStoredExpandedPaths(path) : null
       store.setWorkspace(path, entries)
+      store.workspaceTruncated.value = truncated
       if (expandedPaths) store.setExpandedPaths(expandedPaths)
       persistWorkspacePath(path)
       return true

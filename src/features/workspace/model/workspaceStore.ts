@@ -11,6 +11,7 @@ const workspacePath = ref<string | null>(null)
 const workspaceEntries = ref<WorkspaceEntry[]>([])
 const expandedPaths = ref(new Set<string>())
 const workspaceLoading = ref(false)
+const workspaceTruncated = ref(false)
 const workspaceError = ref<string | null>(null)
 const externalConflicts = ref<
   Array<{
@@ -50,6 +51,7 @@ function setWorkspace(path: string, entries: WorkspaceEntry[]) {
 }
 
 function clearWorkspace() {
+  workspaceTruncated.value = false
   workspacePath.value = null
   workspaceEntries.value = []
   expandedPaths.value = new Set()
@@ -122,6 +124,7 @@ export function useWorkspaceStore() {
     workspaceEntries,
     expandedPaths,
     workspaceLoading,
+    workspaceTruncated,
     workspaceError,
     externalConflict,
     lastScanDurationMs,

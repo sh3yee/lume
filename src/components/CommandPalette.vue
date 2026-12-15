@@ -36,6 +36,7 @@ watch(
     }
     void nextTick(() => inputRef.value?.focus())
   },
+  { immediate: true },
 )
 
 watch(
@@ -46,7 +47,7 @@ watch(
 )
 
 function handleKeydown(event: KeyboardEvent) {
-  if (!props.open) return
+  if (!props.open || event.isComposing || event.keyCode === 229) return
 
   if (event.key === 'Escape') {
     event.preventDefault()

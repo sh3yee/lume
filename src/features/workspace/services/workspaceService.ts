@@ -1,3 +1,4 @@
+import { computed, ref, watch } from 'vue'
 import { t } from '@/app/i18n'
 import { readPreference, savePreference } from '@/app/preferences/preferenceStorage'
 import { isTauri } from '@/platform/tauri/client'
@@ -45,8 +46,19 @@ export function clearStoredWorkspacePath() {
   localStorage.removeItem(WORKSPACE_STORAGE_KEY)
 }
 
+const excludeKey = 'lume-workspace-excludes'
+export const defaultExcludes = 'node_modules, dist, build, target, .venv, __pycache__, .next'
+export const workspaceExcludes = ref(readPreference(excludeKey) ?? defaultExcludes)
+export const excludedNames = computed(() =>
+  workspaceExcludes.value
+    .split(/[,，]/)
+    .map((name) => name.trim())
+    .filter(Boolean),
+)
+watch(workspaceExcludes, (value) => savePreference(excludeKey, value))
+
 export function loadWorkspaceEntries(path: string) {
-  return readWorkspace(path)
+  return readWorkspace(path, excludedNames.value)
 }
 
 export async function selectWorkspace() {

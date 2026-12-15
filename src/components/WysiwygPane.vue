@@ -6,7 +6,8 @@
  * 编辑器负责 Markdown 快捷输入、选区、撤销历史和输入法兼容，
  * 组件只负责与 useDocument 同步 Markdown 和光标状态。
  */
-import { detectLanguage } from '@/features/editor/source/languages'
+import { formatMarkdown, withoutBom } from '@/features/documents/model/textFormat'
+import { typedDraftCode, type DraftCodeInput } from '@/features/editor/source/plainDraft'
 import { language, t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check } from 'lucide-vue-next'
@@ -57,7 +58,7 @@ interface NativeImageDropDetail {
 
 const emit = defineEmits<{
   editSource: []
-  codeInput: [language: string, text: string, before: string, anchor: number]
+  codeInput: [input: DraftCodeInput]
 }>()
 
 const {
@@ -92,6 +93,7 @@ const selectionToolbarRef = ref<{
 } | null>(null)
 let editor: Editor | null = null
 let disposed = false
+const boundRecord = activeDocument.value
 let editorMarkdown = content.value
 let synchronizedDoc: ProseNode | null = null
 let observedDoc: ProseNode | null = null
@@ -191,34 +193,41 @@ const selectionControls = useSelectionToolbar({
 const { toolbar: selectionToolbar } = selectionControls
 
 let transferringCode = false
+const composing = ref(false)
+let plainPaste = false
+function guardPlainPaste() {
+  plainPaste = true
+  queueMicrotask(() => {
+    plainPaste = false
+  })
+}
 
 function canBecomeCode() {
   const doc = activeDocument.value
   return (
+    !composing.value &&
     doc.id === boundDocumentId &&
     !doc.path &&
     (doc.kind === 'draft' || doc.kind === 'placeholder') &&
-    !doc.languageOverride && doc.detectedLanguage !== 'Markdown'
+    !doc.languageOverride &&
+    doc.detectedLanguage !== 'Markdown'
   )
 }
 
-function transferCode(language: string, text: string, before: string, anchor: number) {
+function transferCode(input: DraftCodeInput) {
+  if (transferringCode || !canBecomeCode()) return false
   transferringCode = true
-  emit('codeInput', language, text, before, anchor)
-}
-
-function handleDraftCodePaste(event: Event) {
-  if (!canBecomeCode()) return
-  const { language, text } = (event as CustomEvent<{ language: string; text: string }>).detail
-  event.preventDefault()
-  transferCode(language, text, '', text.length)
+  emit('codeInput', input)
+  return true
 }
 
 const synchronizeMarkdown = (markdown: string, view: EditorView | null) => {
   if (disposed || transferringCode) return
   // 撤销回加载时的文档结构后恢复原文，避免序列化格式差异被当作未保存修改。
   const nextMarkdown =
-    sourceDocument && view?.state.doc.eq(sourceDocument.doc) ? sourceDocument.markdown : markdown
+    sourceDocument && view?.state.doc.eq(sourceDocument.doc)
+      ? sourceDocument.markdown
+      : formatMarkdown(markdown, boundRecord)
   if (view) synchronizedDoc = view.state.doc
   if (view) invalidateMenuTarget(view)
   editorMarkdown = nextMarkdown
@@ -383,8 +392,9 @@ onMounted(async () => {
   if (!editorRef.value) return
 
   editor = await createWysiwygEditor({
+    draftPaste: { onCodePaste: transferCode, onPlainPaste: guardPlainPaste },
     root: editorRef.value,
-    initialMarkdown: content.value,
+    initialMarkdown: withoutBom(content.value),
     async importImageFile(file) {
       const documentId = activeDocument.value?.id
       if (!documentId) return null
@@ -463,26 +473,17 @@ onMounted(async () => {
         // 在防抖写回之前记录编辑，保护读取期间输入后又撤销的草稿。
         if (changed && boundDocumentId) markDocumentEdited(boundDocumentId)
       }
-      const paragraph = view.state.doc.firstChild
       if (
         !transferringCode &&
         editor &&
         observedDoc &&
         !observedDoc.eq(view.state.doc) &&
         !view.composing &&
-        canBecomeCode() &&
-        view.state.doc.childCount === 1 &&
-        paragraph?.type.name === 'paragraph' &&
-        paragraph.childCount === 1 &&
-        paragraph.firstChild?.isText &&
-        !paragraph.firstChild.marks.length &&
-        observedDoc.childCount === 1 &&
-        observedDoc.firstChild?.type.name === 'paragraph'
+        !plainPaste &&
+        canBecomeCode()
       ) {
-        const text = paragraph.textContent
-        const language = detectLanguage('', text)
-        if (language !== 'Markdown')
-          transferCode(language, text, observedDoc.textContent, view.state.selection.head - 1)
+        const input = typedDraftCode(observedDoc, view.state.doc, view.state.selection.head)
+        if (input) transferCode(input)
       }
       observedDoc = view.state.doc
       invalidateMenuTarget(view)
@@ -546,7 +547,7 @@ onMounted(async () => {
     editorMarkdown = content.value
     synchronizedDoc = null
     sourceDocument = null
-    replaceEditorMarkdown(editor, content.value)
+    replaceEditorMarkdown(editor, withoutBom(content.value))
   }
 
   if (
@@ -556,6 +557,8 @@ onMounted(async () => {
   )
     editor.action((ctx) => ctx.get(editorViewCtx).focus())
 
+  if (editorRef.value?.parentElement)
+    editorRef.value.parentElement.scrollTop = boundRecord.richScrollTop ?? 0
   window.addEventListener('pointerdown', handleWindowPointerDown)
   window.addEventListener('blur', handleWindowResize)
   window.addEventListener('resize', handleWindowResize)
@@ -582,7 +585,7 @@ watch(content, (markdown) => {
   closeContextMenu()
   closeProperties()
   selectionControls.dismiss()
-  replaceEditorMarkdown(editor, markdown)
+  replaceEditorMarkdown(editor, withoutBom(markdown))
 })
 
 watch(
@@ -597,6 +600,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  boundRecord.richScrollTop = editorRef.value?.parentElement?.scrollTop
   // 模式或标签切换时，补齐 Milkdown 防抖回调尚未写入 Store 的编辑。
   flushPendingMarkdown()
   unregisterDocumentFlush()
@@ -623,7 +627,8 @@ onBeforeUnmount(() => {
     <div
       ref="editorRef"
       class="lume-wysiwyg-pane__content lume-markdown-content"
-      @lume:draft-code-paste="handleDraftCodePaste"
+      @compositionstart.capture="composing = true"
+      @compositionend.capture="composing = false"
       @contextmenu.prevent="openContextMenu"
     ></div>
 

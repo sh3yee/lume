@@ -38,3 +38,7 @@ cxx
 go
 sql
 vue
+scss
+bash
+zsh
+psm1

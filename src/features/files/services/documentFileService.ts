@@ -1,12 +1,18 @@
 import { t } from '@/app/i18n'
 import { isTauri } from '@/platform/tauri/client'
 import { readDroppedMarkdownFile } from '@/platform/tauri/files'
-import { prepareDocumentImages } from '@/features/images/services/imageAssetService'
+import {
+  collectStagedSources,
+  prepareDocumentImages,
+} from '@/features/images/services/imageAssetService'
 import { isGitConflictPath } from '@/features/git/gitConflictPaths'
 import { openBrowserDocument, saveBrowserDocument } from '@/platform/browser/files'
 import { openDocument, selectSavePath, writeDocument } from '@/platform/tauri/files'
 
-import { codeLanguages, documentLanguage } from '@/features/editor/source/languages'
+import { isMarkdownPath } from '../textFiles'
+import { suggestedFileName } from '../fileLanguages'
+import type { OpenDocument } from '@/features/documents/model/documentTypes'
+import { documentLanguage } from '@/features/documents/model/documentMode'
 
 export interface OpenFilesResult {
   opened: number
@@ -44,28 +50,11 @@ export async function readDroppedDocuments(paths: string[]) {
   return { files, result }
 }
 
-export async function saveDocumentFile(
-  document: {
-    languageOverride?: string
-    detectedLanguage?: string
-    editorView?: string
-    kind?: string
-    content: string
-    id: string
-    name: string
-    path: string | null
-  },
-  saveAs = false,
-) {
-  const language = documentLanguage(document)
-  const markdown = language === 'Markdown'
-  const extension = markdown
-    ? 'md'
-    : (codeLanguages.find((item) => item.name === language)?.extensions[0] ?? 'txt')
+export async function saveDocumentFile(document: OpenDocument, saveAs = false) {
   const name =
-    document.kind !== 'file' && !document.name.includes('.')
-      ? document.name + '.' + extension
-      : document.name
+    document.kind === 'file'
+      ? document.name
+      : suggestedFileName(document.name, documentLanguage(document))
   if (!isTauri()) {
     saveBrowserDocument(document.content, name)
     return {
@@ -79,10 +68,11 @@ export async function saveDocumentFile(
   const path = await selectSavePath(document.path, name, saveAs)
   if (!path) return null
   if (isGitConflictPath(path)) throw new Error(t('此文件有 Git 合并冲突，请在版本管理中解决。'))
-  const prepared =
-    markdown && (document.kind !== 'file' || /\.(md|markdown)$/i.test(document.name))
-      ? await prepareDocumentImages(document.content, path, document.id, document.path)
-      : { content: document.content, imageReplacements: new Map<string, string>() }
+  const prepared = isMarkdownPath(path)
+    ? await prepareDocumentImages(document.content, path, document.id, document.path)
+    : { content: document.content, imageReplacements: new Map<string, string>() }
+  if (collectStagedSources(prepared.content, document.id).length)
+    throw new Error(t('文档含未迁移的图片，请先另存为 Markdown 或移除暂存图片引用。'))
   await writeDocument(path, prepared.content)
   return { ...prepared, name: path.split(/[\\/]/).pop() || document.name, path }
 }

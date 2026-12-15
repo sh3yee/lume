@@ -2,7 +2,8 @@ import { parserCtx, schemaCtx, type Editor } from '@milkdown/kit/core'
 import { DOMParser, DOMSerializer } from '@milkdown/kit/prose/model'
 import { Plugin } from '@milkdown/kit/prose/state'
 import { $prose } from '@milkdown/kit/utils'
-import { detectLanguage } from '../../source/languages'
+import { isEmptyParagraph, type DraftPasteHandlers } from '../../source/plainDraft'
+import { detectDraftLanguage } from '@/features/documents/model/draftLanguage'
 import { parseWithFootnoteContext } from '../footnotes/references'
 
 const BLOCK_MARKDOWN_PATTERNS = [
@@ -44,92 +45,92 @@ function isMarkdownSource(source: string) {
   )
 }
 
-const markdownPastePlugin = $prose((ctx) => {
-  let pasteAsPlainText = false
-  let resetPlainTextTimer: number | undefined
+const markdownPastePlugin = (handlers: DraftPasteHandlers) =>
+  $prose((ctx) => {
+    let pasteAsPlainText = false
+    let resetPlainTextTimer: number | undefined
 
-  return new Plugin({
-    props: {
-      handleKeyDown(_view, event) {
-        if (
-          event.key.toLowerCase() !== 'v' ||
-          !event.shiftKey ||
-          (!event.ctrlKey && !event.metaKey)
-        ) {
-          return false
-        }
-
-        pasteAsPlainText = true
-        window.clearTimeout(resetPlainTextTimer)
-        resetPlainTextTimer = window.setTimeout(() => {
-          pasteAsPlainText = false
-        }, 1000)
-        return false
-      },
-      handlePaste(view, event) {
-        if (pasteAsPlainText) {
-          pasteAsPlainText = false
-          window.clearTimeout(resetPlainTextTimer)
-          const source = event.clipboardData?.getData('text/plain') ?? ''
-          if (!source) return false
-
-          event.preventDefault()
-          const { from, to } = view.state.selection
-          view.dispatch(
-            view.state.tr.insertText(source, from, to).setMeta('uiEvent', 'paste').scrollIntoView(),
-          )
-          return true
-        }
-
-        const clipboard = event.clipboardData
-        if (!clipboard || clipboard.files.length > 0) return false
-
-        if (view.state.selection.$from.parent.type.spec.code) return false
-        const text = clipboard.getData('text/plain')
-        const source = text.replace(/\r\n?/g, '\n')
-        const language = detectLanguage('', source)
-        if (language !== 'Markdown') {
-          const { doc, schema, tr } = view.state
-          event.preventDefault()
+    return new Plugin({
+      props: {
+        handleKeyDown(view, event) {
+          if (view.composing || event.isComposing || event.keyCode === 229) return false
           if (
-            doc.childCount === 1 &&
-            doc.firstChild?.type.name === 'paragraph' &&
-            !doc.firstChild.content.size
+            event.key.toLowerCase() !== 'v' ||
+            !event.shiftKey ||
+            (!event.ctrlKey && !event.metaKey)
           ) {
-            const request = new CustomEvent('lume:draft-code-paste', {
-              bubbles: true,
-              cancelable: true,
-              detail: { language, text },
-            })
-            if (!view.dom.dispatchEvent(request)) return true
+            return false
           }
-          const block = schema.nodes.code_block.create(
-            { language: language.toLowerCase() },
-            schema.text(source),
-          )
+
+          pasteAsPlainText = true
+          window.clearTimeout(resetPlainTextTimer)
+          resetPlainTextTimer = window.setTimeout(() => {
+            pasteAsPlainText = false
+          }, 1000)
+          return false
+        },
+        handlePaste(view, event) {
+          if (view.composing) return false
+          if (pasteAsPlainText) {
+            pasteAsPlainText = false
+            window.clearTimeout(resetPlainTextTimer)
+            const source = event.clipboardData?.getData('text/plain') ?? ''
+            if (!source) return false
+
+            event.preventDefault()
+            handlers.onPlainPaste()
+            const { from, to } = view.state.selection
+            view.dispatch(
+              view.state.tr
+                .insertText(source, from, to)
+                .setMeta('uiEvent', 'paste')
+                .scrollIntoView(),
+            )
+            return true
+          }
+
+          const clipboard = event.clipboardData
+          if (!clipboard || clipboard.files.length > 0) return false
+
+          if (view.state.selection.$from.parent.type.spec.code) return false
+          const text = clipboard.getData('text/plain')
+          const source = text.replace(/\r\n?/g, '\n')
+          const language = detectDraftLanguage(source)
+          if (language !== 'Markdown') {
+            const { doc, schema, tr } = view.state
+            event.preventDefault()
+            if (
+              isEmptyParagraph(doc) &&
+              handlers.onCodePaste({ language, text, before: '', anchor: text.length })
+            )
+              return true
+            const block = schema.nodes.code_block.create(
+              { language: language.toLowerCase() },
+              schema.text(source),
+            )
+            view.dispatch(
+              tr.replaceSelectionWith(block, false).setMeta('uiEvent', 'paste').scrollIntoView(),
+            )
+            return true
+          }
+          if (!isMarkdownSource(source)) return false
+
+          const doc = parseWithFootnoteContext(source, view.state.doc, ctx.get(parserCtx))
+          const schema = ctx.get(schemaCtx)
+          const fragment = DOMSerializer.fromSchema(schema).serializeFragment(doc.content)
+          const slice = DOMParser.fromSchema(schema).parseSlice(fragment)
+
+          event.preventDefault()
           view.dispatch(
-            tr.replaceSelectionWith(block, false).setMeta('uiEvent', 'paste').scrollIntoView(),
+            view.state.tr.replaceSelection(slice).setMeta('uiEvent', 'paste').scrollIntoView(),
           )
           return true
-        }
-        if (!isMarkdownSource(source)) return false
-
-        const doc = parseWithFootnoteContext(source, view.state.doc, ctx.get(parserCtx))
-        const schema = ctx.get(schemaCtx)
-        const fragment = DOMSerializer.fromSchema(schema).serializeFragment(doc.content)
-        const slice = DOMParser.fromSchema(schema).parseSlice(fragment)
-
-        event.preventDefault()
-        view.dispatch(
-          view.state.tr.replaceSelection(slice).setMeta('uiEvent', 'paste').scrollIntoView(),
-        )
-        return true
+        },
       },
-    },
+    })
   })
-})
 
 /** 将剪贴板中的明确 Markdown 结构解析为 WYSIWYG 节点。 */
-export function useMarkdownPasteWysiwygExtension(editor: Editor) {
-  return editor.use(markdownPastePlugin)
+export function useMarkdownPasteWysiwygExtension(editor: Editor, handlers: DraftPasteHandlers) {
+  return editor.use(markdownPastePlugin(handlers))
 }

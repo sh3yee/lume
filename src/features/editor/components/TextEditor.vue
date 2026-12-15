@@ -1,15 +1,27 @@
 <script lang="ts">
 import type { OpenDocument } from '@/features/documents/model/documentTypes'
 const editorStates = new WeakMap<OpenDocument, EditorState>()
+const scrollPositions = new WeakMap<OpenDocument, { top: number; left: number }>()
+const settingsSlot = new Compartment()
 const languageSlot = new Compartment()
 </script>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { codePreferences as prefs } from '@/app/preferences/codePreferences'
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import {
+  withoutBom,
+  normalizeLines,
+  withFormat,
+  isLargeText,
+  lineEnding,
+} from '@/features/documents/model/textFormat'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Compartment, EditorState } from '@codemirror/state'
 import {
   EditorView,
   drawSelection,
+  highlightWhitespace,
   highlightActiveLine,
   highlightActiveLineGutter,
   keymap,
@@ -21,6 +33,11 @@ import {
   redo,
   undoDepth,
   redoDepth,
+  moveLineUp,
+  moveLineDown,
+  deleteLine,
+  addCursorAbove,
+  addCursorBelow,
   copyLineDown,
   toggleComment,
   selectAll,
@@ -29,7 +46,13 @@ import {
   historyKeymap,
   indentWithTab,
 } from '@codemirror/commands'
-import { foldGutter, foldKeymap, syntaxHighlighting, bracketMatching } from '@codemirror/language'
+import {
+  indentUnit,
+  foldGutter,
+  foldKeymap,
+  syntaxHighlighting,
+  bracketMatching,
+} from '@codemirror/language'
 import {
   openSearchPanel,
   closeSearchPanel,
@@ -56,8 +79,10 @@ const props = defineProps<{
   initialEdit?: { before: string; anchor: number; origin?: { x: number; y: number } }
 }>()
 const host = ref<HTMLElement>()
-const { activeDocument, content, updateCursor } = useDocument()
+const { activeDocument, updateDocumentContent, updateDocumentCursor } = useDocument()
 const documentRecord = activeDocument.value
+const content = computed(() => normalizeLines(withoutBom(documentRecord.content)))
+const large = computed(() => isLargeText(documentRecord.content))
 let view: EditorView | undefined
 
 const emit = defineEmits<{ message: [text: string] }>()
@@ -68,6 +93,11 @@ const commands: Record<string, (editor: EditorView) => boolean> = {
   undo,
   redo,
   selectAll,
+  moveLineUp,
+  moveLineDown,
+  deleteLine,
+  addCursorAbove,
+  addCursorBelow,
   copyLineDown,
   toggleComment,
 }
@@ -96,7 +126,7 @@ function closeJump() {
 }
 
 function handleToolShortcut(event: KeyboardEvent) {
-  if (!view || event.isComposing) return
+  if (!view || view.composing || event.isComposing || event.keyCode === 229) return
   const key = event.key.toLowerCase()
   const mod = event.ctrlKey || event.metaKey
   if (mod && !event.altKey && !event.shiftKey && (key === 'f' || key === 'h')) {
@@ -142,6 +172,11 @@ async function openMenu(event: MouseEvent) {
       { id: 'selectAll', label: t('全选') },
     ],
     [
+      { id: 'moveLineUp', label: t('上移行') },
+      { id: 'moveLineDown', label: t('下移行') },
+      { id: 'deleteLine', label: t('删除行') },
+      { id: 'addCursorAbove', label: t('在上方添加光标') },
+      { id: 'addCursorBelow', label: t('在下方添加光标') },
       { id: 'copyLineDown', label: t('向下复制行') },
       ...(comments ? [{ id: 'toggleComment', label: t('切换注释') }] : []),
     ],
@@ -180,11 +215,47 @@ function runAction(id: string) {
 
 defineExpose({ focus: () => view?.focus() })
 
+function editorSettings() {
+  return [
+    EditorState.tabSize.of(prefs.width),
+    indentUnit.of(prefs.tabs ? '\t' : ' '.repeat(prefs.width)),
+    prefs.wrap ? EditorView.lineWrapping : [],
+    prefs.activeLine ? [highlightActiveLine(), highlightActiveLineGutter()] : [],
+    prefs.autoClose ? [closeBrackets(), keymap.of(closeBracketsKeymap)] : [],
+    large.value
+      ? []
+      : [
+          prefs.brackets ? bracketMatching() : [],
+          prefs.whitespace ? highlightWhitespace() : [],
+          highlightSelectionMatches(),
+          foldGutter({
+            markerDOM(open) {
+              const marker = document.createElement('span')
+              marker.className = 'fold-marker'
+              marker.dataset.open = String(open)
+              marker.title = open ? t('折叠此行') : t('展开此行')
+              marker.setAttribute('aria-label', marker.title)
+              return marker
+            },
+          }),
+        ],
+  ]
+}
+watch([prefs, large], () => view?.dispatch({ effects: settingsSlot.reconfigure(editorSettings()) }))
 async function loadLanguage() {
+  if (large.value) {
+    view?.dispatch({ effects: languageSlot.reconfigure([]) })
+    return
+  }
   const name = props.language
   const language = codeLanguages.find((item) => item.name === name)
-  const support = language ? await language.load() : []
-  if (name !== props.language) return
+  const support = language
+    ? await language.load().catch(() => {
+        if (view && name === props.language) emit('message', t('语言加载失败，已暂停语法高亮。'))
+        return []
+      })
+    : []
+  if (large.value || name !== props.language) return
   const style = name === 'JSON' ? jsonHighlightStyle : codeBlockHighlightStyle
   view?.dispatch({ effects: languageSlot.reconfigure([support, syntaxHighlighting(style)]) })
 }
@@ -192,7 +263,7 @@ onMounted(() => {
   window.addEventListener('pointerdown', dismissMenu)
   window.addEventListener('resize', dismissMenu)
   window.addEventListener('blur', dismissMenu)
-  const separator = content.value.includes('\r\n') ? '\r\n' : '\n'
+
   const cached = editorStates.get(documentRecord)
   const state =
     !props.initialEdit && cached && cached.sliceDoc() === content.value
@@ -200,28 +271,15 @@ onMounted(() => {
       : EditorState.create({
           doc: props.initialEdit?.before ?? content.value,
           extensions: [
-            EditorState.lineSeparator.of(separator),
             languageSlot.of([]),
             lineNumbers(),
-            highlightActiveLine(),
-            highlightActiveLineGutter(),
-            foldGutter({
-              markerDOM(open) {
-                const marker = document.createElement('span')
-                marker.className = 'fold-marker'
-                marker.dataset.open = String(open)
-                marker.title = open ? t('折叠此行') : t('展开此行')
-                marker.setAttribute('aria-label', marker.title)
-                return marker
-              },
-            }),
-            bracketMatching(),
+            settingsSlot.of(editorSettings()),
             history(),
             drawSelection(),
             rectangularSelection(),
             EditorState.allowMultipleSelections.of(true),
             codeSearch,
-            highlightSelectionMatches(),
+
             keymap.of([
               ...searchKeymap,
               ...historyKeymap,
@@ -230,11 +288,17 @@ onMounted(() => {
               indentWithTab,
             ]),
             EditorView.updateListener.of((update) => {
-              if (update.docChanged) content.value = update.state.sliceDoc()
+              if (update.docChanged) {
+                const next = update.state.sliceDoc()
+                if (next !== normalizeLines(withoutBom(documentRecord.content))) {
+                  documentRecord.lineEnding = lineEnding(documentRecord) === '\r\n' ? '\r\n' : '\n'
+                  updateDocumentContent(documentRecord.id, withFormat(next, documentRecord))
+                }
+              }
               if (update.selectionSet || update.docChanged) {
                 const head = update.state.selection.main.head
                 const line = update.state.doc.lineAt(head)
-                updateCursor(line.number, head - line.from + 1)
+                updateDocumentCursor(documentRecord.id, line.number, head - line.from + 1)
               }
             }),
           ],
@@ -242,7 +306,9 @@ onMounted(() => {
   view = new EditorView({ parent: host.value, state })
   if (props.initialEdit) {
     const text = content.value
-    const anchor = text.slice(0, props.initialEdit.anchor).split(separator).join('\n').length
+    const anchor = normalizeLines(
+      withoutBom(documentRecord.content.slice(0, props.initialEdit.anchor)),
+    ).length
     view.dispatch({
       changes: { from: 0, to: state.doc.length, insert: text },
       selection: { anchor },
@@ -265,14 +331,19 @@ onMounted(() => {
     }
     return
   }
-  const cursor = activeDocument.value.cursor
+  if (state === cached) {
+    view.dispatch({ effects: settingsSlot.reconfigure(editorSettings()) })
+    const pos = scrollPositions.get(documentRecord)
+    if (pos) view.scrollDOM.scrollTo(pos.left, pos.top)
+  }
+  const cursor = documentRecord.cursor
   const line = state.doc.line(Math.min(Math.max(cursor.line, 1), state.doc.lines))
   const anchor = Math.min(line.to, line.from + Math.max(0, cursor.column - 1))
   if (state.selection.main.head !== anchor)
     view.dispatch({ selection: { anchor }, scrollIntoView: true })
   void loadLanguage()
 })
-watch(() => props.language, loadLanguage)
+watch([() => props.language, large], loadLanguage)
 watch(content, (value) => {
   if (view && view.state.sliceDoc() !== value)
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
@@ -281,6 +352,11 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', dismissMenu)
   window.removeEventListener('resize', dismissMenu)
   window.removeEventListener('blur', dismissMenu)
+  if (view)
+    scrollPositions.set(documentRecord, {
+      top: view.scrollDOM.scrollTop,
+      left: view.scrollDOM.scrollLeft,
+    })
   if (view) closeSearchPanel(view)
   if (view) editorStates.set(documentRecord, view.state)
   view?.destroy()
