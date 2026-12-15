@@ -8,6 +8,7 @@ const languageSlot = new Compartment()
 
 <script setup lang="ts">
 import { codePreferences as prefs } from '@/app/preferences/codePreferences'
+import { resolveCodeFontFamily } from '@/app/preferences/fontFamily'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import {
   withoutBom,
@@ -83,6 +84,10 @@ const { activeDocument, updateDocumentContent, updateDocumentCursor } = useDocum
 const documentRecord = activeDocument.value
 const content = computed(() => normalizeLines(withoutBom(documentRecord.content)))
 const large = computed(() => isLargeText(documentRecord.content))
+const editorStyle = computed(() => ({
+  '--lume-code-editor-font': resolveCodeFontFamily(prefs.font),
+  ...(prefs.fontSize > 0 ? { '--lume-code-editor-size': `${prefs.fontSize}px` } : {}),
+}))
 let view: EditorView | undefined
 
 const emit = defineEmits<{ message: [text: string] }>()
@@ -217,6 +222,7 @@ defineExpose({ focus: () => view?.focus() })
 
 function editorSettings() {
   return [
+    prefs.lineNumbers ? lineNumbers() : [],
     EditorState.tabSize.of(prefs.width),
     indentUnit.of(prefs.tabs ? '\t' : ' '.repeat(prefs.width)),
     prefs.wrap ? EditorView.lineWrapping : [],
@@ -272,7 +278,6 @@ onMounted(() => {
           doc: props.initialEdit?.before ?? content.value,
           extensions: [
             languageSlot.of([]),
-            lineNumbers(),
             settingsSlot.of(editorSettings()),
             history(),
             drawSelection(),
@@ -365,7 +370,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="text-editor" @keydown.capture="handleToolShortcut" @scroll.capture="dismissMenu">
+  <section
+    class="text-editor"
+    :style="editorStyle"
+    @keydown.capture="handleToolShortcut"
+    @scroll.capture="dismissMenu"
+  >
     <div ref="host" class="code-host" @contextmenu.capture.stop.prevent="openMenu" />
     <CodeJumpWidget v-if="jumpOpen && view" ref="jumpWidget" :view="view" @close="closeJump" />
   </section>
@@ -387,7 +397,10 @@ onBeforeUnmount(() => {
   --lume-code-keyword: #6950a3;
   --lume-code-definition: #365589;
   --lume-code-string: #246b59;
-  --editor-type-size: max(12px, calc(var(--lume-writing-font-size, 16px) * 0.94));
+  --editor-type-size: var(
+    --lume-code-editor-size,
+    max(12px, calc(var(--lume-writing-font-size, 16px) * 0.94))
+  );
   --editor-leading: calc(var(--editor-type-size) * var(--lume-writing-line-height, 1.65));
   flex: 1;
   min-width: 0;
@@ -408,7 +421,14 @@ onBeforeUnmount(() => {
 .text-editor :deep(.cm-scroller) {
   overflow: auto;
   line-height: var(--editor-leading);
-  font-family: 'Cascadia Mono', var(--lume-font-mono, Consolas, monospace);
+  font-family: var(
+    --lume-code-editor-font,
+    'Cascadia Mono',
+    var(--lume-font-mono, Consolas, monospace)
+  );
+}
+.text-editor :deep(.cm-editor:not(:has(.cm-lineNumbers)) .cm-content) {
+  padding-inline-start: 14px;
 }
 .text-editor :deep(.cm-editor .cm-panels-top:has(.code-search)) {
   position: absolute;

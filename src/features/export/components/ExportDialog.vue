@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import { t } from '@/app/i18n'
 import { glassEnabled } from '@/app/preferences/useInterfaceStyle'
-import { GlassActionButton } from '@/ui/glass/components'
+import { GlassActionButton, GlassButton } from '@/ui/glass/components'
 import type { OpenDocument } from '@/features/documents/model/documentTypes'
 import { EXPORT_FORMATS } from '../model/exportFormats'
 import { exportDocument } from '../services/documentExport'
@@ -105,7 +105,14 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="error" class="lume-export-dialog__error" role="alert">{{ error }}</p>
       <footer class="lume-export-dialog__actions">
-        <button type="button" :disabled="busy" @click="handleClose">{{ t('取消') }}</button>
+        <GlassButton
+          v-if="glassEnabled"
+          size="sm"
+          :label="t('取消')"
+          :disabled="busy"
+          :on-click="handleClose"
+        />
+        <button v-else type="button" :disabled="busy" @click="handleClose">{{ t('取消') }}</button>
         <GlassActionButton
           v-if="glassEnabled"
           :label="t('导出')"
@@ -205,9 +212,9 @@ onBeforeUnmount(() => {
   font-size: var(--lume-font-size-sm);
 }
 .lume-export-dialog__actions .lume-export-dialog__primary {
-  background: var(--lume-accent-default);
-  border-color: var(--lume-accent-default);
-  color: var(--lume-accent-contrast);
+  background: var(--lume-apple-accent);
+  border-color: var(--lume-apple-accent);
+  color: #ffffff;
 }
 .lume-export-dialog button {
   cursor: pointer;

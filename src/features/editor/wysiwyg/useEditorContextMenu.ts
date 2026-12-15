@@ -15,7 +15,6 @@ export const useEditorContextMenu = (options: {
   onError: (message: string) => void
   onSuccess?: (message: string) => void
   onOpenLink: (href: string) => Promise<void>
-  onEditSource?: () => void
   onAfterAction?: (view: EditorView) => void
   replaceImageSources: (replacements: ReadonlyMap<string, string>) => void
 }) => {

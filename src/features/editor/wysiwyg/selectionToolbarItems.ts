@@ -94,9 +94,11 @@ export const getSelectionToolbarModel = (
     placement = 'object'
     ids =
       context.target === 'footnote'
-        ? ['gotoFootnote', 'copySource', 'editSource']
+        ? ['gotoFootnote', 'copySource']
         : context.target === 'source'
-          ? ['copySource', 'editSource']
+          ? context.node?.node.type.name.startsWith('html')
+            ? ['copySource', 'editSource']
+            : ['copySource']
           : ['paragraphBefore', 'paragraphAfter']
   } else if (objectSelected) {
     const table = context.node?.node.type.name === 'table'

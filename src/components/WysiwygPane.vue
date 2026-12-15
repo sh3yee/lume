@@ -57,7 +57,6 @@ interface NativeImageDropDetail {
 }
 
 const emit = defineEmits<{
-  editSource: []
   codeInput: [input: DraftCodeInput]
 }>()
 
@@ -128,10 +127,6 @@ const {
     commandError.value = message
   },
   onSuccess: handleCommandSuccess,
-  onEditSource: () => {
-    flushPendingMarkdown()
-    emit('editSource')
-  },
   onAfterAction: (view) => selectionControls.schedule(view),
   replaceImageSources: (replacements) => replaceImageSources(replacements),
   onOpenLink: (href) => {

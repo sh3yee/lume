@@ -18,6 +18,12 @@ export const resolveFontFamily = (value: FontPreference) => {
   if (!value.startsWith('local:')) return PRESET_FONTS[value as keyof typeof PRESET_FONTS]
   return `${quoteFontFamily(value.slice(6))}, var(--lume-font-sans)`
 }
+
+export const resolveCodeFontFamily = (value: FontPreference) => {
+  if (value === 'mono') return "'Cascadia Mono', var(--lume-font-mono)"
+  if (!value.startsWith('local:')) return PRESET_FONTS[value as keyof typeof PRESET_FONTS]
+  return `${quoteFontFamily(value.slice(6))}, var(--lume-font-mono)`
+}
 import { isFontFamilyName, quoteFontFamily } from '@/utils/fontFamily'
 
 export { isFontFamilyName } from '@/utils/fontFamily'

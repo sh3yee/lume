@@ -44,7 +44,6 @@
                 ref="wysiwygPaneRef"
                 :key="activeDocumentId"
                 @code-input="enterCode"
-                @edit-source="handleEditSource"
               />
               <TextEditor
                 v-else
@@ -85,7 +84,6 @@
     />
     <SettingsDialog
       :open="settingsOpen"
-      :view-mode="viewMode"
       :theme="themePreference"
       :focus-mode="focusMode"
       :writing-width="writingWidth"
@@ -101,7 +99,6 @@
       :git-auto-push="gitAutoPushPreference"
       :git-auto-push-error="gitAutoPushError"
       @close="settingsOpen = false"
-      @update:view-mode="handleViewModeChange"
       @update:theme="themePreference = $event"
       @update:focus-mode="focusMode = $event"
       @update:writing-width="writingWidth = $event"
@@ -201,7 +198,7 @@ import { useWritingPreference } from '@/app/preferences/useWritingPreference'
 import { useInterfacePreference } from '@/app/preferences/useInterfacePreference'
 import { useTabsPreference } from '@/app/preferences/useTabsPreference'
 import { useStatusBarPreference } from '@/app/preferences/useStatusBarPreference'
-import { useLayoutPreference, type ViewMode } from '@/app/preferences/useLayoutPreference'
+import { useLayoutPreference } from '@/app/preferences/useLayoutPreference'
 import type { OpenDocument } from '@/features/documents/model/documentTypes'
 import { provideAppUpdater } from '@/features/about/useAppUpdater'
 import {
@@ -209,7 +206,7 @@ import {
   type ImageCommandEditor,
 } from '@/features/images/editor/useImageCommands'
 
-const { viewMode, sidebarVisible, inspectorVisible, focusMode } = useLayoutPreference()
+const { sidebarVisible, inspectorVisible, focusMode } = useLayoutPreference()
 const wysiwygPaneRef = ref<ImageCommandEditor | null>(null)
 const sourceEditorRef = ref<{ focus: () => void } | null>(null)
 const appRoot = ref<HTMLElement | null>(null)
@@ -245,11 +242,8 @@ const commandPalette = useCommandPalette({
   toggleFocusMode: () => {
     focusMode.value = !focusMode.value
   },
-  viewCommand: () => viewCommand.value,
+  canSwitchToMarkdown: () => canSwitchToMarkdown.value,
   changeLanguage,
-  toggleViewMode: () => {
-    toggleEditorView()
-  },
   openSettings,
   closeActiveDocument,
   onImageCommand: (id) => imageCommands.execute(id),
@@ -283,16 +277,11 @@ function changeLanguage(language: string) {
 }
 
 const editorLanguage = computed(() => documentLanguage(activeDocument.value))
-const editorView = computed(() =>
-  documentView(activeDocument.value, editorLanguage.value, viewMode.value),
-)
-const viewCommand = computed(() => {
+const editorView = computed(() => documentView(activeDocument.value, editorLanguage.value))
+const canSwitchToMarkdown = computed(() => {
   const doc = activeDocument.value
-  if (isLargeText(doc.content)) return 'language'
-  if (editorLanguage.value === 'Markdown') return 'toggle'
-  return doc.kind !== 'file' && doc.detectedLanguage && !doc.languageOverride
-    ? 'markdown'
-    : 'language'
+  if (isLargeText(doc.content) || editorLanguage.value === 'Markdown') return false
+  return doc.kind !== 'file' && Boolean(doc.detectedLanguage) && !doc.languageOverride
 })
 const initialEdit = ref<{
   id: string
@@ -313,13 +302,12 @@ async function enterCode({ language, text, before, anchor }: DraftCodeInput) {
   if (activeDocument.value.id === doc.id) sourceEditorRef.value?.focus()
   initialEdit.value = undefined
 }
-function toggleEditorView() {
-  if (viewCommand.value === 'markdown') return changeLanguage('Markdown')
-  if (viewCommand.value === 'language') {
-    commandPalette.openLanguages()
+function openLanguagePicker() {
+  if (canSwitchToMarkdown.value) {
+    changeLanguage('Markdown')
     return
   }
-  handleViewModeChange(editorView.value === 'source' ? 'wysiwyg' : 'source')
+  commandPalette.openLanguages()
 }
 const activeGitConflict = computed(() =>
   getGitConflictWorkspace(activeDocument.value?.path ?? null),
@@ -362,21 +350,9 @@ const openConflictWorkspace = async () => {
   gitDialogOpen.value = true
 }
 
-const handleEditSource = async () => {
-  handleViewModeChange('source')
-  await nextTick()
-  sourceEditorRef.value?.focus()
-}
-
 const handleOpenExport = () => {
   wysiwygPaneRef.value?.flushPendingMarkdown?.()
   if (activeDocument.value) exportSnapshot.value = { ...activeDocument.value }
-}
-
-const handleViewModeChange = (mode: ViewMode) => {
-  wysiwygPaneRef.value?.flushPendingMarkdown?.()
-  if (editorLanguage.value === 'Markdown') activeDocument.value.editorView = mode
-  viewMode.value = mode
 }
 
 const handleToggleInspector = () => {
@@ -448,7 +424,7 @@ useAppShortcuts({
   saveFileAs: () => saveCurrentFile(true),
   openExport: handleOpenExport,
   openCommandPalette: commandPalette.open,
-  toggleViewMode: () => toggleEditorView(),
+  changeLanguage: openLanguagePicker,
   toggleFocusMode: () => {
     focusMode.value = !focusMode.value
   },

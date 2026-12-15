@@ -854,6 +854,170 @@ html:root[data-interface-style='glass'] {
     box-shadow: inset 0 1px 0 var(--lume-glint);
   }
 
+  /* ===== 5b. Apple macOS System Settings (Liquid Glass Sheet & Inset Grouped Cards) ===== */
+  .lume-settings::backdrop {
+    background: rgb(0 0 0 / 18%);
+    backdrop-filter: blur(10px) saturate(120%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+  }
+
+  &[data-theme='dark'] .lume-settings::backdrop {
+    background: rgb(0 0 0 / 48%);
+  }
+
+  .lume-settings {
+    --lume-text-tertiary: var(--lume-glass-ink);
+    --lume-settings-canvas-bg: rgb(246 246 248 / 90%);
+    --lume-settings-sidebar-bg: rgb(238 238 242 / 78%);
+    --lume-settings-card-bg: rgb(255 255 255 / 94%);
+    --lume-settings-card-border: rgb(0 0 0 / 6.5%);
+    --lume-settings-card-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 90%),
+      0 1px 2px rgb(0 0 0 / 3.5%);
+    --lume-settings-row-divider: rgb(0 0 0 / 6%);
+    --lume-settings-row-hover: rgb(0 0 0 / 2.8%);
+
+    border: 0;
+    border-radius: 20px;
+    background: var(--lume-sheet-strong);
+    box-shadow: var(--lume-edge-light), var(--lume-lift-spotlight);
+    backdrop-filter: var(--lume-sheet-frost);
+    -webkit-backdrop-filter: var(--lume-sheet-frost);
+  }
+
+  &[data-theme='dark'] .lume-settings {
+    --lume-settings-canvas-bg: rgb(26 26 29 / 92%);
+    --lume-settings-sidebar-bg: rgb(34 34 38 / 80%);
+    --lume-settings-card-bg: rgb(255 255 255 / 5.5%);
+    --lume-settings-card-border: rgb(255 255 255 / 8%);
+    --lume-settings-card-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 7%),
+      0 1px 3px rgb(0 0 0 / 28%);
+    --lume-settings-row-divider: rgb(255 255 255 / 7%);
+    --lume-settings-row-hover: rgb(255 255 255 / 4%);
+  }
+
+  .lume-settings__header {
+    border-bottom-color: var(--lume-hairline);
+    background: var(--lume-settings-sidebar-bg);
+  }
+
+  .lume-settings__sidebar {
+    border-right-color: var(--lume-hairline);
+    background: var(--lume-settings-sidebar-bg);
+  }
+
+  .lume-settings__close:hover {
+    background: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-settings__nav-item {
+    border-radius: 9px;
+    color: var(--lume-text-secondary);
+  }
+
+  .lume-settings__nav-item:hover {
+    background: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-settings__nav-item--active,
+  .lume-settings__nav-item--active:hover {
+    background: var(--lume-selection);
+    color: var(--lume-selected-ink);
+    box-shadow: inset 0 0 0 0.5px var(--lume-selection-ring);
+  }
+
+  .lume-settings .lume-settings-select__trigger {
+    border-color: var(--lume-hairline);
+    background: var(--lume-hover);
+    box-shadow: none;
+  }
+
+  .lume-settings .lume-settings-select__trigger:hover {
+    border-color: var(--lume-hairline);
+    background: var(--lume-hover-strong);
+  }
+
+  .lume-settings .lume-settings-select__trigger[aria-expanded='true'],
+  .lume-settings .lume-settings-select__trigger:focus-visible {
+    border-color: var(--lume-apple-accent);
+    background: var(--lume-control-bg-subtle);
+  }
+
+  .lume-settings .lume-settings-select__menu:not(.lume-settings-select__menu--status) {
+    padding: 5px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--lume-sheet-strong);
+    background-image: none;
+    box-shadow: var(--lume-edge-light), var(--lume-lift);
+    backdrop-filter: var(--lume-sheet-frost);
+    -webkit-backdrop-filter: var(--lume-sheet-frost);
+  }
+
+  .lume-settings .lume-settings-select__menu .lume-settings-select__option {
+    border-radius: 9px;
+  }
+
+  .lume-settings .lume-settings-select__menu .lume-settings-select__option--active,
+  .lume-settings .lume-settings-select__menu .lume-settings-select__option:hover {
+    background: var(--lume-apple-accent);
+    color: #ffffff;
+  }
+
+  .lume-settings
+    .lume-settings-select__menu
+    :is(.lume-settings-select__option--active, .lume-settings-select__option:hover)
+    .lume-font-select__sample {
+    color: rgb(255 255 255 / 85%);
+  }
+
+  .lume-settings .lume-settings-select__search {
+    border-bottom-color: var(--lume-hairline);
+  }
+
+  .lume-settings .lume-settings-select__search-input {
+    border-radius: 8px;
+    border-color: var(--lume-hairline);
+    background: var(--lume-hover);
+  }
+
+  .lume-settings .lume-settings-input,
+  .lume-settings .lume-git-interval-field,
+  .lume-settings .lume-shortcut-settings__recorder {
+    border-color: var(--lume-hairline);
+    background: var(--lume-hover);
+  }
+
+  .lume-settings .lume-settings-input:focus {
+    border-color: var(--lume-apple-accent);
+    background: var(--lume-control-bg-subtle);
+  }
+
+  .lume-settings .lume-settings-reset-btn {
+    border-color: var(--lume-hairline);
+    background: var(--lume-control-bg-subtle);
+    box-shadow: var(--lume-control-shadow-subtle);
+    color: var(--lume-text-secondary);
+  }
+
+  .lume-settings .lume-settings-reset-btn:hover:not(:disabled) {
+    background: var(--lume-control-bg);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-settings .image-settings__icon-btn {
+    border-color: var(--lume-hairline);
+    background: var(--lume-hover);
+  }
+
+  .lume-settings .image-settings__icon-btn:hover {
+    background: var(--lume-hover-strong);
+    color: var(--lume-text-primary);
+  }
+
   /* ===== 6. Compact Floating Overlays OVER Scrolling Content (React WebGL Liquid Glass) ===== */
   .lume-floating-toolbar,
   .lume-find-replace,

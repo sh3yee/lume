@@ -15,4 +15,5 @@ export function useReactRoot(render: () => ReactElement) {
     root?.unmount()
     root = undefined
   })
+  return host
 }

@@ -1,11 +1,11 @@
 /**
- * 统一工作区滚动条样式（标准模式与液态玻璃模式一致，不影响设置对话框）。
+ * 统一应用滚动条样式（标准模式与液态玻璃模式一致）。
  *
  * 默认静默透明，悬停对应滚动区域时柔和显现纯中性半透明胶囊滑块，
  * 悬停/拖拽滑块时自然加粗加深，避免贴边色块和圆角冲突。
  */
 html:root .lume-sidebar__content,
-html:root .lume-settings-select__menu--status .lume-settings-select__list,
+html:root .lume-settings-select__list,
 html:root .lume-markdown-content .milkdown-code-block .language-list,
 html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
   scrollbar-width: auto;
@@ -21,7 +21,9 @@ html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
 .lume-sidebar__content::-webkit-scrollbar,
 .lume-document-inspector__content::-webkit-scrollbar,
 .lume-command-palette__list::-webkit-scrollbar,
-.lume-settings-select__menu--status .lume-settings-select__list::-webkit-scrollbar,
+.lume-settings__sidebar::-webkit-scrollbar,
+.lume-settings__content::-webkit-scrollbar,
+.lume-settings-select__list::-webkit-scrollbar,
 .lume-markdown-content .milkdown-code-block .language-list::-webkit-scrollbar,
 .lume-markdown-content .milkdown-code-block .cm-scroller::-webkit-scrollbar,
 .lume-markdown-content table::-webkit-scrollbar,
@@ -35,7 +37,9 @@ html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
 .lume-sidebar__content::-webkit-scrollbar-button,
 .lume-document-inspector__content::-webkit-scrollbar-button,
 .lume-command-palette__list::-webkit-scrollbar-button,
-.lume-settings-select__menu--status .lume-settings-select__list::-webkit-scrollbar-button,
+.lume-settings__sidebar::-webkit-scrollbar-button,
+.lume-settings__content::-webkit-scrollbar-button,
+.lume-settings-select__list::-webkit-scrollbar-button,
 .lume-markdown-content .milkdown-code-block .language-list::-webkit-scrollbar-button,
 .lume-markdown-content .milkdown-code-block .cm-scroller::-webkit-scrollbar-button,
 .lume-markdown-content table::-webkit-scrollbar-button,
@@ -50,7 +54,9 @@ html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
 .lume-sidebar__content::-webkit-scrollbar-corner,
 .lume-document-inspector__content::-webkit-scrollbar-corner,
 .lume-command-palette__list::-webkit-scrollbar-corner,
-.lume-settings-select__menu--status .lume-settings-select__list::-webkit-scrollbar-corner,
+.lume-settings__sidebar::-webkit-scrollbar-corner,
+.lume-settings__content::-webkit-scrollbar-corner,
+.lume-settings-select__list::-webkit-scrollbar-corner,
 .lume-markdown-content .milkdown-code-block .language-list::-webkit-scrollbar-corner,
 .lume-markdown-content .milkdown-code-block .cm-scroller::-webkit-scrollbar-corner,
 .lume-markdown-content table::-webkit-scrollbar-corner,
@@ -65,13 +71,15 @@ html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
 }
 
 .lume-sidebar__content::-webkit-scrollbar-track,
-.lume-document-inspector__content::-webkit-scrollbar-track {
+.lume-document-inspector__content::-webkit-scrollbar-track,
+.lume-settings__sidebar::-webkit-scrollbar-track,
+.lume-settings__content::-webkit-scrollbar-track {
   background: transparent;
   margin-block: 4px;
 }
 
 .lume-command-palette__list::-webkit-scrollbar-track,
-.lume-settings-select__menu--status .lume-settings-select__list::-webkit-scrollbar-track,
+.lume-settings-select__list::-webkit-scrollbar-track,
 .lume-markdown-content .milkdown-code-block .language-list::-webkit-scrollbar-track,
 .lume-markdown-content .milkdown-code-block .cm-scroller::-webkit-scrollbar-track,
 .lume-markdown-content table::-webkit-scrollbar-track,
@@ -93,7 +101,9 @@ html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
 .lume-sidebar__content::-webkit-scrollbar-thumb,
 .lume-document-inspector__content::-webkit-scrollbar-thumb,
 .lume-command-palette__list::-webkit-scrollbar-thumb,
-.lume-settings-select__menu--status .lume-settings-select__list::-webkit-scrollbar-thumb,
+.lume-settings__sidebar::-webkit-scrollbar-thumb,
+.lume-settings__content::-webkit-scrollbar-thumb,
+.lume-settings-select__list::-webkit-scrollbar-thumb,
 .lume-markdown-content .milkdown-code-block .language-list::-webkit-scrollbar-thumb,
 .lume-markdown-content .milkdown-code-block .cm-scroller::-webkit-scrollbar-thumb,
 .lume-markdown-content table::-webkit-scrollbar-thumb,
@@ -111,8 +121,10 @@ html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
 .lume-sidebar__content:hover::-webkit-scrollbar-thumb,
 .lume-document-inspector__content:hover::-webkit-scrollbar-thumb,
 .lume-command-palette__list:hover::-webkit-scrollbar-thumb,
-.lume-settings-select__menu--status .lume-settings-select__list:hover::-webkit-scrollbar-thumb,
-.lume-settings-select__menu--status .lume-settings-select__list.is-scrolling::-webkit-scrollbar-thumb,
+.lume-settings__sidebar:hover::-webkit-scrollbar-thumb,
+.lume-settings__content:hover::-webkit-scrollbar-thumb,
+.lume-settings-select__list:hover::-webkit-scrollbar-thumb,
+.lume-settings-select__list.is-scrolling::-webkit-scrollbar-thumb,
 .lume-markdown-content .milkdown-code-block .language-list:hover::-webkit-scrollbar-thumb,
 .lume-markdown-content .milkdown-code-block .cm-scroller:hover::-webkit-scrollbar-thumb,
 .lume-markdown-content table:hover::-webkit-scrollbar-thumb,
@@ -125,7 +137,9 @@ html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
 .lume-sidebar__content::-webkit-scrollbar-thumb:hover,
 .lume-document-inspector__content::-webkit-scrollbar-thumb:hover,
 .lume-command-palette__list::-webkit-scrollbar-thumb:hover,
-.lume-settings-select__menu--status .lume-settings-select__list::-webkit-scrollbar-thumb:hover,
+.lume-settings__sidebar::-webkit-scrollbar-thumb:hover,
+.lume-settings__content::-webkit-scrollbar-thumb:hover,
+.lume-settings-select__list::-webkit-scrollbar-thumb:hover,
 .lume-markdown-content .milkdown-code-block .language-list::-webkit-scrollbar-thumb:hover,
 .lume-markdown-content .milkdown-code-block .cm-scroller::-webkit-scrollbar-thumb:hover,
 .lume-markdown-content table::-webkit-scrollbar-thumb:hover,
@@ -139,7 +153,9 @@ html:root .lume-markdown-content .milkdown-code-block .cm-scroller {
 .lume-sidebar__content::-webkit-scrollbar-thumb:active,
 .lume-document-inspector__content::-webkit-scrollbar-thumb:active,
 .lume-command-palette__list::-webkit-scrollbar-thumb:active,
-.lume-settings-select__menu--status .lume-settings-select__list::-webkit-scrollbar-thumb:active,
+.lume-settings__sidebar::-webkit-scrollbar-thumb:active,
+.lume-settings__content::-webkit-scrollbar-thumb:active,
+.lume-settings-select__list::-webkit-scrollbar-thumb:active,
 .lume-markdown-content .milkdown-code-block .language-list::-webkit-scrollbar-thumb:active,
 .lume-markdown-content .milkdown-code-block .cm-scroller::-webkit-scrollbar-thumb:active,
 .lume-markdown-content table::-webkit-scrollbar-thumb:active,

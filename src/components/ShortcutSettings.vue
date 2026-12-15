@@ -9,6 +9,8 @@ import {
   type ShortcutId,
 } from '@/app/commands/shortcuts'
 import { useShortcutPreference } from '@/app/preferences/useShortcutPreference'
+import SettingsGroup from './settings/SettingsGroup.vue'
+import SettingsButton from './settings/SettingsButton.vue'
 
 interface ShortcutFeedback {
   id: ShortcutId | null
@@ -127,15 +129,22 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="lume-shortcut-settings" aria-labelledby="shortcut-settings-title">
-    <div>
-      <h3 id="shortcut-settings-title" class="lume-shortcut-settings__title">
-        {{ t('应用快捷键') }}
-      </h3>
-      <p class="lume-shortcut-settings__hint">
-        {{
-          t('自定义文件和视图等应用操作的快捷键，立即生效并自动保存。编辑器常用快捷键保持不变。')
-        }}
-      </p>
+    <div class="lume-shortcut-settings__head">
+      <div class="lume-shortcut-settings__copy">
+        <h3 id="shortcut-settings-title" class="lume-shortcut-settings__title">
+          {{ t('应用快捷键') }}
+        </h3>
+        <p class="lume-shortcut-settings__hint">
+          {{
+            t('自定义文件和视图等应用操作的快捷键，立即生效并自动保存。编辑器常用快捷键保持不变。')
+          }}
+        </p>
+      </div>
+      <SettingsButton
+        icon="reset"
+        :label="t('恢复默认快捷键')"
+        @click="handleResetShortcuts"
+      />
     </div>
 
     <label class="lume-shortcut-settings__search">
@@ -153,6 +162,7 @@ onBeforeUnmount(() => {
     </p>
 
     <div
+      v-if="feedback?.message"
       id="shortcut-settings-feedback"
       class="lume-shortcut-settings__feedback"
       :class="{ 'lume-shortcut-settings__feedback--error': feedback?.error }"
@@ -160,15 +170,10 @@ onBeforeUnmount(() => {
       aria-live="polite"
       aria-atomic="true"
     >
-      {{ feedback?.message }}
+      {{ feedback.message }}
     </div>
 
-    <section
-      v-for="group in shortcutGroups"
-      :key="group.label"
-      class="lume-shortcut-settings__group"
-    >
-      <h4 class="lume-shortcut-settings__group-title">{{ t(group.label) }}</h4>
+    <SettingsGroup v-for="group in shortcutGroups" :key="group.label" :title="t(group.label)">
       <div
         v-for="shortcut in group.shortcuts"
         :key="shortcut.id"
@@ -222,16 +227,11 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </div>
-    </section>
+    </SettingsGroup>
 
     <p v-if="!shortcutGroups.length" class="lume-shortcut-settings__empty">
       {{ t('没有匹配的快捷键') }}
     </p>
-
-    <button type="button" class="lume-shortcut-settings__reset" @click="handleResetShortcuts">
-      <RotateCcw :size="14" :stroke-width="1.7" aria-hidden="true" />
-      {{ t('恢复默认快捷键') }}
-    </button>
   </section>
 </template>
 
@@ -239,37 +239,56 @@ onBeforeUnmount(() => {
 .lume-shortcut-settings {
   display: flex;
   flex-direction: column;
-  gap: var(--lume-space-4);
+  gap: 12px;
+}
+
+.lume-shortcut-settings__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 0 4px;
+}
+
+.lume-shortcut-settings__copy {
+  flex: 1 1 220px;
+  min-width: 0;
 }
 
 .lume-shortcut-settings__title {
   margin: 0;
-  font-size: var(--lume-font-size-base);
+  color: var(--lume-text-primary);
+  font-size: 13px;
   font-weight: var(--lume-font-weight-semibold);
 }
 
 .lume-shortcut-settings__hint {
-  margin: var(--lume-space-2) 0 0;
+  margin: 3px 0 0;
+  padding: 0 4px;
   color: var(--lume-text-tertiary);
   font-size: var(--lume-font-size-xs);
-  line-height: var(--lume-line-height-normal);
+  line-height: 1.45;
+}
+
+.lume-shortcut-settings__head .lume-shortcut-settings__hint {
+  padding: 0;
 }
 
 .lume-shortcut-settings__search {
   display: flex;
   align-items: center;
-  gap: var(--lume-space-3);
-  min-height: 34px;
-  padding: 0 var(--lume-space-3);
-  border: 1px solid var(--lume-border-default);
-  border-radius: var(--lume-radius-md);
-  background: var(--lume-bg-surface-raised);
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--lume-settings-card-border, var(--lume-border-default));
+  border-radius: 10px;
+  background: var(--lume-settings-card-bg, var(--lume-bg-surface));
   color: var(--lume-text-tertiary);
 }
 
 .lume-shortcut-settings__search:focus-within {
   border-color: var(--lume-input-focus-border);
-  background-color: var(--lume-input-focus-bg);
 }
 
 .lume-shortcut-settings__search input {
@@ -288,55 +307,48 @@ onBeforeUnmount(() => {
 }
 
 .lume-shortcut-settings__feedback {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  min-height: 1.5em;
-  background: var(--lume-bg-surface);
-  color: var(--lume-text-secondary);
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--lume-accent-subtle);
+  color: var(--lume-accent-default);
   font-size: var(--lume-font-size-xs);
-  line-height: var(--lume-line-height-normal);
+  line-height: 1.45;
 }
 
 .lume-shortcut-settings__feedback--error {
+  background: var(--lume-color-danger-bg);
   color: var(--lume-color-danger);
-}
-
-.lume-shortcut-settings__group-title {
-  margin: 0 0 var(--lume-space-2);
-  padding-bottom: var(--lume-space-2);
-  border-bottom: 1px solid var(--lume-border-subtle);
-  color: var(--lume-text-secondary);
-  font-size: var(--lume-font-size-xs);
-  font-weight: var(--lume-font-weight-medium);
 }
 
 .lume-shortcut-settings__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--lume-space-4);
-  min-height: 44px;
+  gap: 14px;
+  min-height: 46px;
+  padding: 8px 14px;
 }
 
 .lume-shortcut-settings__label {
   min-width: 0;
+  color: var(--lume-text-primary);
   font-size: var(--lume-font-size-sm);
+  font-weight: var(--lume-font-weight-medium);
 }
 
 .lume-shortcut-settings__controls {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--lume-space-2);
+  gap: 4px;
 }
 
 .lume-shortcut-settings__recorder {
-  min-width: 136px;
-  min-height: 30px;
-  padding: var(--lume-space-1) var(--lume-space-3);
+  min-width: 124px;
+  min-height: 28px;
+  padding: 2px 10px;
   border: 1px solid var(--lume-border-default);
-  border-radius: var(--lume-radius-md);
+  border-radius: 7px;
   background: var(--lume-bg-surface-raised);
   color: var(--lume-text-secondary);
   font-size: var(--lume-font-size-xs);
@@ -353,8 +365,8 @@ onBeforeUnmount(() => {
 
 .lume-shortcut-settings__recorder--active {
   border-color: var(--lume-input-focus-border);
-  background-color: var(--lume-input-focus-bg);
-  color: var(--lume-text-primary);
+  background-color: var(--lume-accent-subtle);
+  color: var(--lume-accent-default);
   font-weight: var(--lume-font-weight-medium);
 }
 
@@ -363,10 +375,10 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   width: 26px;
-  height: 28px;
+  height: 26px;
   padding: 0;
   border: 0;
-  border-radius: var(--lume-radius-sm);
+  border-radius: 6px;
   background: transparent;
   color: var(--lume-text-tertiary);
   cursor: pointer;
@@ -382,41 +394,19 @@ onBeforeUnmount(() => {
   cursor: default;
 }
 
-.lume-shortcut-settings__reset {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: var(--lume-space-2);
-  min-height: 30px;
-  padding: 0 var(--lume-space-3);
-  border: 1px solid var(--lume-border-default);
-  border-radius: var(--lume-radius-md);
-  background: var(--lume-bg-surface-raised);
-  color: var(--lume-text-secondary);
-  font-size: var(--lume-font-size-sm);
-  cursor: pointer;
-}
-
-.lume-shortcut-settings__reset:hover,
 .lume-shortcut-settings__recorder:hover {
   border-color: var(--lume-border-strong);
   color: var(--lume-text-primary);
 }
 
-.lume-shortcut-settings__recorder:focus-visible {
-  outline: none;
-  border-color: var(--lume-input-focus-border);
-  background-color: var(--lume-input-focus-bg);
-}
-
-.lume-shortcut-settings__action:focus-visible,
-.lume-shortcut-settings__reset:focus-visible {
+.lume-shortcut-settings__recorder:focus-visible,
+.lume-shortcut-settings__action:focus-visible {
   outline: 2px solid var(--lume-accent-default);
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 
 .lume-shortcut-settings__empty {
-  margin: var(--lume-space-4) 0;
+  margin: 12px 0;
   color: var(--lume-text-tertiary);
   font-size: var(--lume-font-size-sm);
   text-align: center;
@@ -425,8 +415,7 @@ onBeforeUnmount(() => {
 @container lume-settings-content (max-width: 420px) {
   .lume-shortcut-settings__row {
     flex-wrap: wrap;
-    gap: var(--lume-space-2);
-    padding: var(--lume-space-2) 0;
+    gap: 8px;
   }
 
   .lume-shortcut-settings__controls {

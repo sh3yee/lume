@@ -771,7 +771,7 @@ onBeforeUnmount(() => {
   background: var(--lume-border-default);
 }
 .lume-settings-select__menu--status .lume-settings-select__option--active {
-  background: #2168e0;
+  background: var(--lume-apple-accent);
   color: white;
 }
 .lume-settings-select__option--active :is(.language-check, .language-detected) {

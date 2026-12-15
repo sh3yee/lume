@@ -13,7 +13,7 @@ interface AppShortcutCommands {
   openCommandPalette: () => void
   toggleSidebar: () => void
   toggleInspector: () => void
-  toggleViewMode: () => void
+  changeLanguage: () => void
   toggleFocusMode: () => void
   insertImage: () => unknown
 }
@@ -30,7 +30,7 @@ export const useAppShortcuts = (commands: AppShortcutCommands) => {
     'open-command-palette': commands.openCommandPalette,
     'toggle-sidebar': commands.toggleSidebar,
     'toggle-inspector': commands.toggleInspector,
-    'toggle-view-mode': commands.toggleViewMode,
+    'change-language': commands.changeLanguage,
     'toggle-focus-mode': commands.toggleFocusMode,
     insertImage: commands.insertImage,
   }

@@ -14,25 +14,28 @@
   --lume-color-white: #ffffff;
   --lume-color-black: #0a0a0a;
 
-  /* 背景层级：从底层到顶层 */
-  --lume-bg-base: #f3f5f9;
+  /* 背景层级：从底层到顶层（与液态玻璃共享纯中性 Apple 色板，切换样式不跳色） */
+  --lume-bg-base: #f6f6f8;
   --lume-bg-surface: #ffffff;
-  --lume-bg-surface-raised: #eef2f8;
-  --lume-bg-overlay: rgba(250, 252, 255, 0.96);
-  --lume-chrome-bg: rgba(247, 249, 253, 0.88);
-  --lume-pane-bg: rgba(255, 255, 255, 0.94);
-  --lume-panel-border: #e1e6ef;
+  --lume-bg-surface-raised: #ededf0;
+  --lume-bg-overlay: rgb(252 252 253 / 96%);
+  --lume-chrome-bg: #f2f2f5;
+  --lume-side-bg: #f5f5f7;
+  --lume-settings-rail-bg: #efeff3;
+  --lume-segmented-active-bg: #ffffff;
+  --lume-pane-bg: #ffffff;
+  --lume-panel-border: rgb(0 0 0 / 7.5%);
 
   /* 文字 */
-  --lume-text-primary: #18233e;
-  --lume-text-secondary: #58657e;
-  --lume-text-tertiary: #7c879e;
+  --lume-text-primary: #1d1d1f;
+  --lume-text-secondary: #515155;
+  --lume-text-tertiary: #636366;
   --lume-text-inverse: #ffffff;
 
   /* 边框与分隔线 */
-  --lume-border-subtle: #e8ecf3;
-  --lume-border-default: #d9e0eb;
-  --lume-border-strong: #b4bfd1;
+  --lume-border-subtle: rgb(0 0 0 / 6.5%);
+  --lume-border-default: rgb(0 0 0 / 10%);
+  --lume-border-strong: rgb(0 0 0 / 18%);
 
   /* 滚动条（纯中性半透明胶囊，标准与玻璃模式统一） */
   --lume-scrollbar-thumb: rgb(0 0 0 / 16%);
@@ -46,12 +49,15 @@
     var(--lume-accent-default) 3%
   );
 
-  /* 品牌色 - 晴蓝 */
-  --lume-accent-default: #2671ff;
-  --lume-accent-hover: #1b60e6;
-  --lume-accent-active: #1752c7;
-  --lume-accent-subtle: rgba(38, 113, 255, 0.1);
+  /* 品牌色 - Apple 系统蓝 */
+  --lume-accent-default: #007aff;
+  --lume-accent-hover: #006ae0;
+  --lume-accent-active: #005bc4;
+  --lume-accent-subtle: rgb(0 122 255 / 12%);
   --lume-accent-contrast: #ffffff;
+  --lume-apple-accent: #007aff;
+  --lume-apple-accent-hover: #006ae0;
+  --lume-selected-ink: #0066d6;
 
   /* 语义色 */
   --lume-color-info: #2b7fd4;
@@ -63,8 +69,8 @@
   --lume-color-warning-bg: rgba(212, 154, 43, 0.08);
   --lume-color-danger-bg: rgba(212, 67, 67, 0.08);
 
-  --lume-code-bg: #f3f5fa;
-  --lume-code-border: #e1e6ef;
+  --lume-code-bg: #f3f3f6;
+  --lume-code-border: rgb(0 0 0 / 8%);
 
   /* GitHub Light Default */
   --lume-code-block-bg: #ffffff;
@@ -181,21 +187,24 @@
 /* ===== 暗色主题 ===== */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  /* 中性炭灰承托内容，玻璃层通过亮度与边缘反光区分。 */
-  --lume-bg-base: #161618;
-  --lume-bg-surface: #242426;
-  --lume-bg-surface-raised: #303033;
-  --lume-bg-overlay: rgb(42 42 45 / 94%);
-  --lume-chrome-bg: rgb(28 28 30 / 92%);
+  /* 中性炭灰承托内容，与液态玻璃暗色保持同一色阶。 */
+  --lume-bg-base: #1a1a1d;
+  --lume-bg-surface: #252529;
+  --lume-bg-surface-raised: #2e2e33;
+  --lume-bg-overlay: rgb(40 40 43 / 94%);
+  --lume-chrome-bg: #141416;
+  --lume-side-bg: #232326;
+  --lume-settings-rail-bg: #222226;
+  --lume-segmented-active-bg: #3e3e42;
   --lume-pane-bg: #1c1c1e;
   --lume-panel-border: rgb(255 255 255 / 7%);
 
   --lume-text-primary: #ededf0;
   --lume-text-secondary: #b5b5bc;
-  --lume-text-tertiary: #8e8e96;
+  --lume-text-tertiary: #a1a1a6;
   --lume-text-inverse: #1a1a1a;
 
-  --lume-border-subtle: rgb(255 255 255 / 6%);
+  --lume-border-subtle: rgb(255 255 255 / 7%);
   --lume-border-default: rgb(255 255 255 / 10%);
   --lume-border-strong: rgb(255 255 255 / 22%);
 
@@ -212,8 +221,11 @@
   --lume-accent-default: #75b4ff;
   --lume-accent-hover: #9ac8ff;
   --lume-accent-active: #bddbff;
-  --lume-accent-subtle: rgb(10 132 255 / 16%);
+  --lume-accent-subtle: rgb(10 132 255 / 22%);
   --lume-accent-contrast: #10243a;
+  --lume-apple-accent: #0a84ff;
+  --lume-apple-accent-hover: #2191ff;
+  --lume-selected-ink: #84c2ff;
 
   --lume-color-info: #5a9fe8;
   --lume-color-success: #5cb87a;

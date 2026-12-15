@@ -62,14 +62,12 @@
   --lume-content-rim: transparent;
 }
 
-:root[data-interface-style='standard'] .lume-side-glass,
-:root[data-interface-style='standard'] .lume-settings__sidebar {
-  background: var(--lume-bg-base);
+:root[data-interface-style='standard'] .lume-side-glass {
+  background: var(--lume-side-bg);
 }
 
 :root[data-interface-style='standard']
   :is(
-    .lume-settings__header,
     .lume-settings-select__menu,
     .lume-titlebar__context-menu,
     .lume-editor-context-menu,

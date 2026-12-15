@@ -28,9 +28,8 @@ export interface CommandPaletteActions {
   toggleSidebar: () => void
   toggleInspector: () => void
   toggleFocusMode: () => void
-  viewCommand: () => 'language' | 'toggle' | 'markdown'
+  canSwitchToMarkdown: () => boolean
   changeLanguage: (language: string) => void
-  toggleViewMode: () => void
   openSettings: () => void
   closeActiveDocument: () => void
   onImageCommand?: (id: ImageCommand) => unknown
@@ -56,25 +55,13 @@ export function useCommandPalette(actions: CommandPaletteActions) {
             label: t('切换大纲'),
             hint: getShortcutHint('toggle-inspector'),
           },
-          ...(actions.viewCommand() !== 'language'
-            ? [
-                {
-                  id: 'toggle-view-mode',
-                  label:
-                    actions.viewCommand() === 'markdown'
-                      ? t('以 Markdown 编辑')
-                      : t('切换编辑模式'),
-                  hint: getShortcutHint('toggle-view-mode'),
-                },
-              ]
+          ...(actions.canSwitchToMarkdown()
+            ? [{ id: 'switch-to-markdown', label: t('以 Markdown 编辑') }]
             : []),
           {
             id: 'language',
             label: t('更改语言模式'),
-            hint:
-              actions.viewCommand() !== 'language'
-                ? undefined
-                : getShortcutHint('toggle-view-mode'),
+            hint: getShortcutHint('change-language'),
           },
           {
             id: 'toggle-focus-mode',
@@ -125,7 +112,7 @@ export function useCommandPalette(actions: CommandPaletteActions) {
     if (id === 'git-clone') actions.cloneRepository?.()
     if (id === 'toggle-sidebar') actions.toggleSidebar()
     if (id === 'toggle-inspector') actions.toggleInspector()
-    if (id === 'toggle-view-mode') actions.toggleViewMode()
+    if (id === 'switch-to-markdown') actions.changeLanguage('Markdown')
     if (id === 'toggle-focus-mode') actions.toggleFocusMode()
     if (id === 'toggle-settings') actions.openSettings()
     if (id === 'close-document') actions.closeActiveDocument()

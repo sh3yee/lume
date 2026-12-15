@@ -11,6 +11,8 @@ import {
 import MarkdownIt from 'markdown-it'
 import { appInfo } from '@/app/appInfo'
 import { t } from '@/app/i18n'
+import { glassEnabled } from '@/app/preferences/useInterfaceStyle'
+import { GlassActionButton } from '@/ui/glass/components'
 import appLogoLight from '@/assets/lume-logo-light.png'
 import appLogoDark from '@/assets/lume-logo-dark-v2.png'
 import { isTauri } from '@/platform/tauri/client'
@@ -23,6 +25,54 @@ const releaseNotesMarkdown = new MarkdownIt({ html: false, linkify: true })
 const { supported, status, update, error, busy, downloadPercent, check, download, install } =
   useAppUpdater()
 const linkError = shallowRef('')
+const glassRunning = shallowRef(false)
+
+const updateStage = computed<'check' | 'download' | 'install'>(() => {
+  if (status.value === 'ready' || status.value === 'installing') return 'install'
+  if (status.value === 'available' || status.value === 'downloading') return 'download'
+  return 'check'
+})
+
+const glassActionMeta = computed(() => {
+  if (updateStage.value === 'install') {
+    return {
+      icon: 'restart' as const,
+      label: t('安装并重启'),
+      pendingLabel: t('正在安装…'),
+      successLabel: t('即将重启…'),
+      errorLabel: t('安装并重启'),
+    }
+  }
+  if (updateStage.value === 'download') {
+    return {
+      icon: 'download' as const,
+      label: t('下载更新'),
+      pendingLabel: t('正在下载…'),
+      successLabel: t('安装并重启'),
+      errorLabel: t('下载更新'),
+    }
+  }
+  return {
+    icon: 'refresh' as const,
+    label: t('检查更新'),
+    pendingLabel: t('正在检查…'),
+    successLabel: t('已是最新'),
+    errorLabel: t('检查更新'),
+  }
+})
+
+const handleGlassUpdateAction = async () => {
+  const stage = updateStage.value
+  glassRunning.value = true
+  try {
+    if (stage === 'install') await install()
+    else if (stage === 'download') await download()
+    else await check()
+    if (error.value) throw new Error(error.value)
+  } finally {
+    glassRunning.value = false
+  }
+}
 
 const renderedReleaseNotes = computed(() => releaseNotesMarkdown.render(update.value?.notes ?? ''))
 
@@ -121,8 +171,20 @@ const handleReleaseNotesClick = (event: MouseEvent) => {
       <div class="lume-about__update-content">
         <div class="lume-about__update-controls">
           <p class="lume-about__status" role="status" aria-live="polite">{{ statusMessage }}</p>
+          <GlassActionButton
+            v-if="glassEnabled"
+            :label="glassActionMeta.label"
+            :pending-label="glassActionMeta.pendingLabel"
+            :success-label="glassActionMeta.successLabel"
+            :error-label="glassActionMeta.errorLabel"
+            :icon="glassActionMeta.icon"
+            :disabled="(busy && !glassRunning) || (updateStage === 'check' && !supported)"
+            :reset-after="updateStage === 'check' ? 2400 : 0"
+            :reset-key="updateStage"
+            :action="handleGlassUpdateAction"
+          />
           <button
-            v-if="status === 'ready' || status === 'installing'"
+            v-else-if="status === 'ready' || status === 'installing'"
             class="lume-about__button"
             type="button"
             :disabled="busy"
@@ -340,15 +402,15 @@ const handleReleaseNotesClick = (event: MouseEvent) => {
   min-height: 32px;
   padding: var(--lume-space-3) var(--lume-space-4);
   border: 1px solid transparent;
-  border-radius: var(--lume-radius-md);
+  border-radius: 999px;
   font: inherit;
   cursor: pointer;
-  background: var(--lume-accent-default);
-  color: var(--lume-accent-contrast);
+  background: var(--lume-apple-accent);
+  color: #ffffff;
 }
 
 .lume-about__button:hover:not(:disabled) {
-  background: var(--lume-accent-hover);
+  background: var(--lume-apple-accent-hover);
 }
 
 .lume-about__button:disabled {

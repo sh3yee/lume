@@ -24,7 +24,6 @@ export const useEditorActions = (options: {
   onError: (message: string) => void
   onSuccess?: (message: string) => void
   onOpenLink: (href: string) => Promise<void>
-  onEditSource?: () => void
   onAfterAction?: (view: EditorView) => void
   replaceImageSources: (replacements: ReadonlyMap<string, string>) => void
 }) => {
@@ -274,8 +273,7 @@ export const useEditorActions = (options: {
         ['html', 'html_block'].includes(node.node.type.name)
       ) {
         view.nodeDOM(node.pos)?.dispatchEvent(new Event('lume-edit-html'))
-      } else if (id === 'editSource') options.onEditSource?.()
-      else if (id === 'gotoFootnote' && node) {
+      } else if (id === 'gotoFootnote' && node) {
         if (
           !goToFootnoteDefinition(String(node.node.attrs.label))(view.state, (tr) =>
             view.dispatch(tr),

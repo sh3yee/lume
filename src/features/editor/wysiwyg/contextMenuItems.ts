@@ -83,10 +83,9 @@ export const getContextMenuGroups = (
         ? [item('gotoFootnote', t('跳转 / 编辑脚注定义'))]
         : []),
       item('copySource', t('复制节点 Markdown')),
-      item(
-        'editSource',
-        context.node?.node.type.name.startsWith('html') ? t('编辑 HTML 源码') : t('在源码模式编辑'),
-      ),
+      ...(context.node?.node.type.name.startsWith('html')
+        ? [item('editSource', t('编辑 HTML 源码'))]
+        : []),
     ])
   if (context.target === 'rule')
     groups.push([

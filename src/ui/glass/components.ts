@@ -7,4 +7,5 @@ export const InspectorTabs = defineAsyncComponent(() => import('./InspectorTabs.
 export const GlassSegmentedTabs = defineAsyncComponent(() => import('./GlassSegmentedTabs.vue'))
 export const TitleBarGlassMenu = defineAsyncComponent(() => import('./TitleBarGlassMenu.vue'))
 export const GlassActionButton = defineAsyncComponent(() => import('./GlassActionButton.vue'))
+export const GlassButton = defineAsyncComponent(() => import('./GlassButton.vue'))
 export const GlassSwitch = defineAsyncComponent(() => import('./GlassSwitch.vue'))

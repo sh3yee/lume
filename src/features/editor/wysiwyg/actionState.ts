@@ -60,8 +60,8 @@ export const getActionState = (
   else if (/^imageZoom\d+$/.test(id)) enabled = context.target === 'image'
   else if (['editMath', 'copyMath'].includes(id)) enabled = context.target === 'math'
   else if (['copyCode', 'editCodeLanguage'].includes(id)) enabled = context.target === 'code'
-  else if (['copySource', 'editSource'].includes(id))
-    enabled = ['source', 'footnote'].includes(context.target)
+  else if (id === 'copySource') enabled = ['source', 'footnote'].includes(context.target)
+  else if (id === 'editSource') enabled = Boolean(context.node?.node.type.name.startsWith('html'))
   else if (id === 'gotoFootnote') enabled = context.node?.node.type.name === 'footnote_reference'
   else if (id === 'deleteNode')
     enabled = context.kind === 'node' || Boolean(context.node && !context.selection.empty)

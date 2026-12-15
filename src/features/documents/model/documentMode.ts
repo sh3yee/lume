@@ -26,14 +26,9 @@ export function selectLanguage(doc: ModeDocument, language: string) {
   doc.editorView = documentLanguage(doc) === 'Markdown' ? 'wysiwyg' : 'source'
 }
 
-export function documentView(
-  doc: ModeDocument,
-  language: string,
-  defaultView: 'source' | 'wysiwyg',
-) {
+export function documentView(doc: ModeDocument, language: string): 'source' | 'wysiwyg' {
   if (language !== 'Markdown' || isLargeText(doc.content)) return 'source'
-  if (doc.editorView) return doc.editorView === 'wysiwyg' ? 'wysiwyg' : 'source'
-  return doc.kind === 'file' ? defaultView : 'wysiwyg'
+  return 'wysiwyg'
 }
 
 export function refreshFileMode(doc: ModeDocument, name: string) {

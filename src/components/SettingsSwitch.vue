@@ -81,10 +81,10 @@ const id = useId()
   cursor: pointer;
 }
 .lume-switch :deep(label span + span) {
-  color: var(--lume-text-secondary);
+  color: var(--lume-text-tertiary);
   font-size: var(--lume-font-size-xs);
   font-weight: normal;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 .lume-switch :deep([role='switch']) {
   position: relative;
@@ -114,21 +114,27 @@ const id = useId()
 }
 /* Standard controls and glass controls before the renderer sets the canvas size. */
 .lume-switch :deep([role='switch']:not(:has(canvas[width]))) {
-  background: var(--lume-text-tertiary);
+  width: 40px;
+  height: 22px;
+  background: var(--lume-border-strong);
+  transition: background-color 160ms ease-out;
 }
 .lume-switch :deep([aria-checked='true']:not(:has(canvas[width]))) {
-  background: var(--lume-accent-default);
+  background: var(--lume-apple-accent);
 }
 .lume-switch :deep([role='switch']:not(:has(canvas[width]))::before) {
   content: '';
   position: absolute;
-  inset: 2px auto 2px 2px;
-  width: 28px;
-  border-radius: inherit;
-  background: white;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lume-switch :deep([aria-checked='true']:not(:has(canvas[width]))::before) {
-  left: auto;
-  right: 2px;
+  transform: translateX(18px);
 }
 </style>
