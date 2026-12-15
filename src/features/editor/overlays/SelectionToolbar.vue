@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { t } from '@/app/i18n'
-import { vLiquidGlass } from '@/ui/glass/directive'
+import { GlassSurface } from '@/ui/glass/components'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import {
   Bold,
@@ -191,7 +191,7 @@ onBeforeUnmount(resetCopyFeedback)
 <template>
   <div
     ref="root"
-    v-liquid-glass
+    data-glass-skip
     class="lume-floating-toolbar lume-selection-toolbar"
     role="toolbar"
     :aria-label="t('{0}操作', model.title)"
@@ -201,6 +201,7 @@ onBeforeUnmount(resetCopyFeedback)
     @keydown.stop="handleKeydown"
     @contextmenu.prevent
   >
+    <GlassSurface />
     <span v-if="!model.hideTitle" class="lume-selection-toolbar__label">{{ model.title }}</span>
     <button
       v-for="(item, index) in model.items"

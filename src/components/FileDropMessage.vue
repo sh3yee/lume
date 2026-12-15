@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { GlassSurface } from '@/ui/glass/components'
 import { t } from '@/app/i18n'
 import { TriangleAlert, X } from 'lucide-vue-next'
 
@@ -13,7 +14,8 @@ const emit = defineEmits<{
 
 <template>
   <Transition name="lume-drop-message">
-    <div v-if="message" class="lume-file-drop-message" role="status">
+    <div v-if="message" data-glass-skip class="lume-file-drop-message" role="status">
+      <GlassSurface />
       <TriangleAlert :size="16" :stroke-width="1.8" />
       <span>{{ message }}</span>
       <button

@@ -3,9 +3,13 @@
  * 统一导入 Token、重置和全局样式。
  */
 
-@import './reset.css';
+@layer base, theme, components, utilities;
+
+@import './reset.css' layer(base);
 @import './tokens.css';
+@import './tailwind-glass.css';
 @import './side-glass.css';
+@import './liquid-glass.css';
 @import 'katex/dist/katex.min.css';
 @import '../features/editor/styles/markdown-content.css';
 @import '../features/editor/extensions/code-block/styles.css';
@@ -15,3 +19,4 @@
 @import '../features/editor/extensions/toc/styles.css';
 @import '../features/editor/extensions/callouts/styles.css';
 @import '../features/editor/extensions/mermaid/styles.css';
+@import './scrollbars.css';

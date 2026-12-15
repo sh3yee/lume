@@ -3,7 +3,7 @@ import { nextTick, ref } from 'vue'
 import { CornerDownLeft, X } from 'lucide-vue-next'
 import { EditorView } from '@codemirror/view'
 import { t } from '@/app/i18n'
-import { vLiquidGlass } from '@/ui/glass/directive'
+import { GlassSurface } from '@/ui/glass/components'
 
 const props = defineProps<{ view: EditorView }>()
 const emit = defineEmits<{ close: [] }>()
@@ -50,12 +50,13 @@ defineExpose({ focus })
 
 <template>
   <form
-    v-liquid-glass
+    data-glass-skip
     class="code-jump"
     @submit.prevent="jump"
     @keydown.esc.prevent="emit('close')"
     @contextmenu.prevent
   >
+    <GlassSurface />
     <div class="code-jump__row">
       <label for="code-line">{{ t('跳转到行') }}</label>
       <input

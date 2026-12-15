@@ -34,6 +34,11 @@
   --lume-border-default: #d9e0eb;
   --lume-border-strong: #b4bfd1;
 
+  /* 滚动条（纯中性半透明胶囊，标准与玻璃模式统一） */
+  --lume-scrollbar-thumb: rgb(0 0 0 / 16%);
+  --lume-scrollbar-thumb-hover: rgb(0 0 0 / 34%);
+  --lume-scrollbar-thumb-active: rgb(0 0 0 / 48%);
+
   --lume-input-focus-border: var(--lume-accent-default);
   --lume-input-focus-bg: color-mix(
     in srgb,
@@ -193,6 +198,10 @@
   --lume-border-subtle: rgb(255 255 255 / 6%);
   --lume-border-default: rgb(255 255 255 / 10%);
   --lume-border-strong: rgb(255 255 255 / 22%);
+
+  --lume-scrollbar-thumb: rgb(255 255 255 / 19%);
+  --lume-scrollbar-thumb-hover: rgb(255 255 255 / 36%);
+  --lume-scrollbar-thumb-active: rgb(255 255 255 / 50%);
 
   --lume-input-focus-bg: color-mix(
     in srgb,

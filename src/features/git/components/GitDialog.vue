@@ -10,6 +10,8 @@ import {
 } from 'lucide-vue-next'
 import SettingsSelect from '@/components/SettingsSelect.vue'
 import { t } from '@/app/i18n'
+import { glassEnabled } from '@/app/preferences/useInterfaceStyle'
+import { GlassSegmentedTabs } from '@/ui/glass/components'
 import { useDocument } from '@/features/documents/model/useDocument'
 import { isSameDocumentPath } from '@/features/documents/model/documentPath'
 import { isTauri } from '@/platform/tauri/client'
@@ -323,7 +325,19 @@ onBeforeUnmount(() => {
           />
           <template v-else>
             <p v-if="remoteError" class="lume-git__warning">{{ remoteError }}</p>
-            <nav class="lume-git__tabs" :aria-label="t('版本管理')">
+            <div v-if="glassEnabled" class="lume-git__tabs lume-git__tabs--glass">
+              <GlassSegmentedTabs
+                :model-value="tab"
+                :label="t('版本管理')"
+                :disabled="busy || !!restoration"
+                :options="[
+                  { value: 'changes', label: `${t('变更')} ${status.changes.length}` },
+                  { value: 'history', label: t('历史') },
+                ]"
+                @update:model-value="tab = $event === 'history' ? 'history' : 'changes'"
+              />
+            </div>
+            <nav v-else class="lume-git__tabs" :aria-label="t('版本管理')">
               <button
                 type="button"
                 :aria-pressed="tab === 'changes'"

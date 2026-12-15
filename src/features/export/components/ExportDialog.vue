@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import { t } from '@/app/i18n'
+import { glassEnabled } from '@/app/preferences/useInterfaceStyle'
+import { GlassActionButton } from '@/ui/glass/components'
 import type { OpenDocument } from '@/features/documents/model/documentTypes'
 import { EXPORT_FORMATS } from '../model/exportFormats'
 import { exportDocument } from '../services/documentExport'
@@ -13,6 +15,8 @@ const dialogRef = ref<HTMLDialogElement | null>(null)
 const formatId = ref('pdf')
 const busy = ref(false)
 const error = ref('')
+let closeTimer: ReturnType<typeof setTimeout> | undefined
+const EXPORT_CANCELLED = Symbol('export-cancelled')
 
 const format = computed(() => EXPORT_FORMATS.find((item) => item.id === formatId.value)!)
 const options = computed(() =>
@@ -38,8 +42,30 @@ const handleExport = async () => {
   }
 }
 
+const handleGlassExport = async () => {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    const result = await exportDocument(props.document, format.value)
+    if (!result) throw EXPORT_CANCELLED
+    if (result === 'saved') emit('exported')
+    closeTimer = setTimeout(() => emit('close'), 680)
+  } catch (cause) {
+    if (cause !== EXPORT_CANCELLED) {
+      error.value = cause instanceof Error ? cause.message : String(cause)
+    }
+    throw cause
+  } finally {
+    busy.value = false
+  }
+}
+
 onMounted(() => dialogRef.value?.showModal())
-onBeforeUnmount(() => dialogRef.value?.close())
+onBeforeUnmount(() => {
+  clearTimeout(closeTimer)
+  dialogRef.value?.close()
+})
 </script>
 
 <template>
@@ -80,7 +106,17 @@ onBeforeUnmount(() => dialogRef.value?.close())
       <p v-if="error" class="lume-export-dialog__error" role="alert">{{ error }}</p>
       <footer class="lume-export-dialog__actions">
         <button type="button" :disabled="busy" @click="handleClose">{{ t('取消') }}</button>
-        <button type="submit" class="lume-export-dialog__primary" :disabled="busy">
+        <GlassActionButton
+          v-if="glassEnabled"
+          :label="t('导出')"
+          :pending-label="t('正在导出…')"
+          :success-label="t('导出成功')"
+          :error-label="t('导出')"
+          :disabled="busy"
+          :reset-key="formatId"
+          :action="handleGlassExport"
+        />
+        <button v-else type="submit" class="lume-export-dialog__primary" :disabled="busy">
           {{ busy ? t('正在导出…') : t('导出') }}
         </button>
       </footer>

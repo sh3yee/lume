@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** 查找替换浮层：管理输入、焦点和键盘交互，不直接依赖编辑器内核。 */
 import { t } from '@/app/i18n'
-import { vLiquidGlass } from '@/ui/glass/directive'
+import { GlassSurface } from '@/ui/glass/components'
 import { computed, nextTick, ref, shallowRef, useId } from 'vue'
 import {
   ChevronDown,
@@ -105,11 +105,12 @@ defineExpose({
 
 <template>
   <div
-    v-liquid-glass
+    data-glass-skip
     class="lume-find-replace"
     :class="{ 'lume-find-replace--code': codeQuery }"
     @keydown="handleKeydown"
   >
+    <GlassSurface />
     <div class="lume-find-replace__row">
       <button
         type="button"

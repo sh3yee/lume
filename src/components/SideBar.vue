@@ -4,7 +4,6 @@ import { t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useInterfacePreference } from '@/app/preferences/useInterfacePreference'
 import { useLayoutPreference } from '@/app/preferences/useLayoutPreference'
-import { vLiquidGlass } from '@/ui/glass/directive'
 import {
   ChevronRight,
   Download,
@@ -263,7 +262,6 @@ onBeforeUnmount(() => {
 <template>
   <aside
     ref="sidebarRef"
-    v-liquid-glass
     class="lume-sidebar lume-side-glass"
     :style="{ width: `${panelWidth}px` }"
     :aria-label="t('文件')"
@@ -563,8 +561,6 @@ onBeforeUnmount(() => {
   flex: 1;
   overflow-y: auto;
   padding: 8px 10px 14px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--lume-border-default) transparent;
 }
 
 .lume-sidebar__toolbar {

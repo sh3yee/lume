@@ -729,6 +729,7 @@ onBeforeUnmount(() => {
   position: relative;
   flex: 1;
   display: flex;
+  flex-direction: column;
   border: 1px solid var(--lume-panel-border);
   border-radius: var(--lume-radius-lg);
   background-color: var(--lume-pane-bg);
@@ -740,11 +741,10 @@ onBeforeUnmount(() => {
 }
 
 .lume-wysiwyg-pane__content {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 100%;
   color: var(--lume-text-primary);
   caret-color: var(--lume-accent-default);
   font-family: var(--lume-writing-font, var(--lume-font-serif));
@@ -752,53 +752,26 @@ onBeforeUnmount(() => {
   line-height: var(--lume-writing-line-height, 1.65);
 }
 
-/* 独立占位区会真实增加滚动高度，不会被编辑器的 Flex 高度计算抵消。 */
-.lume-wysiwyg-pane__content::after {
-  content: '';
-  flex: 0 0 max(var(--lume-space-10), 5vh);
-  width: 100%;
-  pointer-events: none;
-}
-/* 滚动条 */
-.lume-wysiwyg-pane::-webkit-scrollbar {
-  width: 8px;
-}
-
-.lume-wysiwyg-pane::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.lume-wysiwyg-pane::-webkit-scrollbar-thumb {
-  background-color: var(--lume-border-default);
-  border-radius: var(--lume-radius-full);
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-.lume-wysiwyg-pane::-webkit-scrollbar-thumb:hover {
-  background-color: var(--lume-border-strong);
-}
-
 /* Milkdown 外层保持全宽，正文维持适合阅读的居中宽度。 */
 .lume-wysiwyg-pane__content :deep(.milkdown) {
   box-sizing: border-box;
-  flex: 0 0 auto;
+  flex: 1 0 auto;
   display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: var(--lume-preview-max-width);
-  min-height: 100%;
   margin: 0 auto;
-  padding: var(--lume-space-7) clamp(24px, 2.6vw, 40px);
+  padding: var(--lume-space-7) clamp(24px, 2.6vw, 40px) 0;
 }
 
-/* 移除 ProseMirror 默认焦点边框。 */
+/* 移除 ProseMirror 默认焦点边框，并在文末保留舒适底部留白且不触发短文档假滚动条。 */
 .lume-wysiwyg-pane__content :deep(.ProseMirror),
 .lume-wysiwyg-pane__content :deep(.ProseMirror:focus),
 .lume-wysiwyg-pane__content :deep(.ProseMirror-focused) {
   box-sizing: border-box;
-  flex: 1;
+  flex: 1 0 auto;
   width: 100%;
-  min-height: 100%;
+  padding-bottom: max(var(--lume-space-11), 8vh);
   border: none;
   outline: none;
   box-shadow: none;

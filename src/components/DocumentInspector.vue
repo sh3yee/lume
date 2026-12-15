@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { t } from '@/app/i18n'
+import { glassEnabled } from '@/app/preferences/useInterfaceStyle'
+import { InspectorTabs } from '@/ui/glass/components'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { vLiquidGlass } from '@/ui/glass/directive'
 import { useInterfacePreference } from '@/app/preferences/useInterfacePreference'
 import { useLayoutPreference } from '@/app/preferences/useLayoutPreference'
 import { useDocument } from '@/features/documents/model/useDocument'
@@ -174,7 +175,6 @@ onBeforeUnmount(() => {
 <template>
   <aside
     ref="inspectorRef"
-    v-liquid-glass
     class="lume-document-inspector lume-side-glass"
     :style="{ width: `${panelWidth}px` }"
     :aria-label="t('文档信息')"
@@ -198,7 +198,8 @@ onBeforeUnmount(() => {
       @dblclick="manualWidth = null"
       @keydown="resizeWithKeyboard"
     ></div>
-    <div class="lume-document-inspector__tabs" :aria-label="t('文档信息视图')">
+    <InspectorTabs v-if="glassEnabled" v-model="activePanel" />
+    <div v-else role="group" class="lume-document-inspector__tabs" :aria-label="t('文档信息视图')">
       <button
         class="lume-document-inspector__tab"
         :class="{ 'lume-document-inspector__tab--active': activePanel === 'outline' }"

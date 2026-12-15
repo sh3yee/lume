@@ -1,0 +1,986 @@
+/*
+ * Apple macOS Tahoe Liquid Glass theme (main workspace UI, tuned for Windows 11 8px window geometry).
+ *
+ * Hierarchy:
+ * 1. Writing canvas fills edge-to-edge cleanly against the native Windows 11 window corners
+ *    — zero mismatched inner-card rounded corners in single-pane or maximized mode.
+ * 2. Top TitleBar & bottom StatusBar share a calm pure-neutral shell with razor-thin hairlines;
+ *    TitleBar stays ultra-pure (tabs + window controls) while More/Settings lives quietly at bottom-left.
+ * 3. Navigation rails (SideBar, DocumentInspector) float as concentric 10px frosted glass islands
+ *    only when open, never colliding with the outer window corners.
+ * 4. Large overlays (Spotlight palette, menus, sheets) use precision CSS frosted glass
+ *    with strict concentric radii and razor-thin specular rims.
+ * 5. Compact overlays floating directly over scrolling content (selection toolbar,
+ *    find/replace, jump, drop toast), inspector segmented tabs & primary export actions use React WebGL glass.
+ */
+html:root[data-interface-style='glass'] {
+  --lume-titlebar-height: 40px;
+  --lume-statusbar-height: 28px;
+
+  /* Pure achromatic Apple macOS neutral window shell & glass tokens (Light) */
+  --lume-shell: #f2f2f5;
+
+  --lume-glass-ink: #636366;
+  --lume-glass-tint: #ffffff;
+
+  /* Floating 10px frosted glass side islands over crisp white paper */
+  --lume-island-bg: rgb(245 245 247 / 86%);
+  --lume-island-border: rgb(0 0 0 / 8%);
+  --lume-island-rim: rgb(255 255 255 / 92%);
+  --lume-island-inner: rgb(255 255 255 / 55%);
+  --lume-island-shadow:
+    inset 0 1px 0 var(--lume-island-rim),
+    inset 0 0 0 1px var(--lume-island-inner),
+    0 0 0 0.5px var(--lume-island-border),
+    0 8px 24px -10px rgb(0 0 0 / 10%),
+    0 1px 3px rgb(0 0 0 / 4%);
+
+  /* Full-bleed writing sheet */
+  --lume-paper-bg: #ffffff;
+
+  /* Frosted overlays (menus, Spotlight command palette, dialogs) */
+  --lume-sheet: rgb(252 252 253 / 82%);
+  --lume-sheet-strong: rgb(253 253 254 / 90%);
+  --lume-sheet-frost: blur(32px) saturate(185%);
+  --lume-island-frost: blur(26px) saturate(175%);
+  --lume-control-frost: blur(18px) saturate(165%);
+
+  /* Floating pills & controls */
+  --lume-control-bg: rgb(255 255 255 / 92%);
+  --lume-control-bg-subtle: rgb(255 255 255 / 68%);
+  --lume-control-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 100%),
+    0 0 0 0.5px rgb(0 0 0 / 7.5%),
+    0 3px 10px -3px rgb(0 0 0 / 10%),
+    0 1px 2px rgb(0 0 0 / 5%);
+  --lume-control-shadow-subtle:
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    0 0 0 0.5px rgb(0 0 0 / 6.5%),
+    0 1px 3px rgb(0 0 0 / 5%);
+
+  /* Hairlines, hovers & Apple vibrancy selection */
+  --lume-hairline: rgb(0 0 0 / 7.5%);
+  --lume-hairline-subtle: rgb(0 0 0 / 5%);
+  --lume-glint: rgb(255 255 255 / 94%);
+  --lume-hover: rgb(0 0 0 / 4.8%);
+  --lume-hover-strong: rgb(0 0 0 / 8%);
+  --lume-selection: rgb(0 122 255 / 12%);
+  --lume-selection-ring: rgb(0 122 255 / 14%);
+  --lume-selected-ink: #0066d6;
+  --lume-apple-accent: #007aff;
+  --lume-apple-accent-hover: #006ae0;
+
+  /* Elevation */
+  --lume-edge-light:
+    inset 0 1px 0 var(--lume-glint),
+    inset 0 0 0 1px rgb(255 255 255 / 52%),
+    0 0 0 0.5px var(--lume-hairline);
+  --lume-lift:
+    0 18px 48px -12px rgb(0 0 0 / 15%),
+    0 4px 14px -4px rgb(0 0 0 / 8%);
+  --lume-lift-spotlight:
+    0 28px 72px -14px rgb(0 0 0 / 20%),
+    0 6px 20px -4px rgb(0 0 0 / 9%);
+
+  &[data-theme='dark'] {
+    --lume-shell: #141416;
+
+    --lume-glass-ink: #a1a1a6;
+    --lume-glass-tint: #222225;
+
+    --lume-island-bg: rgb(38 38 41 / 84%);
+    --lume-island-border: rgb(0 0 0 / 56%);
+    --lume-island-rim: rgb(255 255 255 / 14%);
+    --lume-island-inner: rgb(255 255 255 / 5.5%);
+    --lume-island-shadow:
+      inset 0 1px 0 var(--lume-island-rim),
+      inset 0 0 0 1px var(--lume-island-inner),
+      0 0 0 0.5px var(--lume-island-border),
+      0 12px 28px -10px rgb(0 0 0 / 54%);
+
+    --lume-paper-bg: #1c1c1e;
+
+    --lume-sheet: rgb(38 38 41 / 82%);
+    --lume-sheet-strong: rgb(40 40 43 / 92%);
+    --lume-sheet-frost: blur(34px) saturate(175%);
+    --lume-island-frost: blur(28px) saturate(165%);
+
+    --lume-control-bg: rgb(255 255 255 / 13%);
+    --lume-control-bg-subtle: rgb(255 255 255 / 7%);
+    --lume-control-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 22%),
+      0 0 0 0.5px rgb(255 255 255 / 10%),
+      0 4px 14px -4px rgb(0 0 0 / 45%);
+    --lume-control-shadow-subtle:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      0 0 0 0.5px rgb(255 255 255 / 8%);
+
+    --lume-hairline: rgb(255 255 255 / 10%);
+    --lume-hairline-subtle: rgb(255 255 255 / 7%);
+    --lume-glint: rgb(255 255 255 / 18%);
+    --lume-hover: rgb(255 255 255 / 8%);
+    --lume-hover-strong: rgb(255 255 255 / 12%);
+    --lume-selection: rgb(10 132 255 / 22%);
+    --lume-selection-ring: rgb(122 190 255 / 16%);
+    --lume-selected-ink: #84c2ff;
+    --lume-apple-accent: #0a84ff;
+    --lume-apple-accent-hover: #2191ff;
+
+    --lume-edge-light:
+      inset 0 1px 0 var(--lume-glint),
+      inset 0 0 0 1px rgb(255 255 255 / 7%),
+      0 0 0 0.5px rgb(0 0 0 / 62%);
+    --lume-lift:
+      0 20px 54px -12px rgb(0 0 0 / 58%),
+      0 4px 16px -4px rgb(0 0 0 / 40%);
+    --lume-lift-spotlight:
+      0 30px 80px -14px rgb(0 0 0 / 70%),
+      0 8px 24px -4px rgb(0 0 0 / 46%);
+  }
+
+  /* ===== 1. Full-Bleed Writing Canvas & Calm Neutral Window Chrome ===== */
+  .lume-app:not(.lume-app--focus) {
+    background: var(--lume-shell);
+  }
+
+  .lume-app:not(.lume-app--focus) .lume-app__body {
+    padding: 0;
+    gap: 0;
+    background: var(--lume-paper-bg);
+  }
+
+  .lume-app:not(.lume-app--focus) .lume-app__content {
+    gap: 0;
+  }
+
+  /* Writing canvas fills edge-to-edge with zero competing inner rounded corners. */
+  .lume-app:not(.lume-app--focus) .lume-app__editor-card {
+    border-radius: 0;
+    background: var(--lume-paper-bg);
+    box-shadow: none;
+    --lume-content-reflection: none;
+    --lume-content-rim: transparent;
+  }
+
+  .lume-app--focus .lume-app__editor-card {
+    background: var(--lume-app-background);
+    --lume-content-reflection: none;
+    --lume-content-rim: transparent;
+  }
+
+  .lume-glass-layer {
+    --glass-tint: var(--lume-glass-tint);
+  }
+
+  /* ===== 2. Ultra-Clean TitleBar & Balanced StatusBar ===== */
+  .lume-titlebar {
+    padding-left: 8px;
+    background: var(--lume-shell);
+    border-bottom: 1px solid var(--lume-hairline-subtle);
+    box-shadow: none;
+    --lume-panel-border: var(--lume-hairline);
+    --lume-text-tertiary: var(--lume-glass-ink);
+  }
+
+  .lume-statusbar {
+    padding: 0 14px 0 8px;
+    background: var(--lume-shell);
+    border-top: 1px solid var(--lume-hairline-subtle);
+    box-shadow: none;
+    color: var(--lume-glass-ink);
+    --lume-panel-border: var(--lume-hairline);
+    --lume-text-tertiary: var(--lume-glass-ink);
+  }
+
+  .lume-app--focus .lume-titlebar,
+  .lume-app--focus .lume-statusbar {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  /* Document Tabs: airy Safari-style translucent floating pill for active tab */
+  .lume-tabs {
+    padding: 0;
+    gap: 6px;
+  }
+
+  .lume-tabs__list {
+    gap: 4px;
+    padding: 4px 2px;
+  }
+
+  .lume-tabs__tab {
+    height: 28px;
+    border-radius: 999px;
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-tabs__tab:not(.lume-tabs__tab--active, .lume-tabs__tab--dragging):hover {
+    background: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-tabs__tab--active,
+  .lume-tabs__tab--active:hover,
+  .lume-tabs__tab--dragging,
+  .lume-tabs__tab--dragging:hover {
+    background: var(--lume-control-bg);
+    backdrop-filter: var(--lume-control-frost);
+    -webkit-backdrop-filter: var(--lume-control-frost);
+    box-shadow: var(--lume-control-shadow);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-tabs__tab--active .lume-tabs__file-icon,
+  .lume-titlebar__document-icon,
+  .lume-sidebar__file--active svg {
+    color: var(--lume-selected-ink);
+  }
+
+  .lume-tabs__close {
+    border-radius: 999px;
+  }
+
+  .lume-tabs__new {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-tabs__new:hover {
+    background: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  /* Titlebar right cluster: softened window controls + hairline-separated fallback menu when StatusBar is hidden */
+  .lume-titlebar__tools {
+    background: transparent;
+    box-shadow: none;
+    gap: 2px;
+  }
+
+  .lume-titlebar__divider {
+    width: 1px;
+    height: 14px;
+    margin: 0 2px 0 4px;
+    flex-shrink: 0;
+    background: var(--lume-hairline);
+  }
+
+  .lume-titlebar__right {
+    align-self: center;
+    gap: 2px;
+    margin-left: 0;
+    padding-right: 6px;
+  }
+
+  .lume-titlebar__window-control {
+    width: 34px;
+    height: 28px;
+    border-radius: 7px;
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-titlebar__window-control:hover {
+    background-color: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-titlebar__window-control--close:hover {
+    background-color: #e5484d;
+    color: #ffffff;
+  }
+
+  /* ===== 3. On-Demand 10px Frosted Glass Side Islands (SideBar & DocumentInspector) ===== */
+  .lume-side-glass {
+    border-radius: 10px;
+    background: var(--lume-island-bg);
+    backdrop-filter: var(--lume-island-frost);
+    -webkit-backdrop-filter: var(--lume-island-frost);
+    box-shadow: var(--lume-island-shadow);
+    border-color: transparent;
+    --lume-panel-border: var(--lume-hairline-subtle);
+    --lume-text-tertiary: var(--lume-glass-ink);
+  }
+
+  .lume-app:not(.lume-app--focus) .lume-app__body > .lume-sidebar {
+    margin: 6px 0 6px 6px;
+  }
+
+  .lume-app:not(.lume-app--focus) .lume-app__content > .lume-document-inspector {
+    margin: 6px 6px 6px 0;
+  }
+
+  .lume-sidebar__resize {
+    inset: 10px 0 10px auto;
+    border-radius: 999px;
+  }
+
+  .lume-document-inspector__resize {
+    inset: 10px auto 10px 0;
+    border-radius: 999px;
+  }
+
+  /* Narrow viewport drawers float over the full-bleed canvas with matching 10px glass geometry */
+  @media (max-width: 1179px) {
+    .lume-app:not(.lume-app--focus) .lume-app__content > .lume-document-inspector {
+      margin: 0;
+      top: 6px;
+      right: 6px;
+      bottom: 6px;
+      background: var(--lume-sheet-strong);
+      backdrop-filter: var(--lume-sheet-frost);
+      -webkit-backdrop-filter: var(--lume-sheet-frost);
+      box-shadow: var(--lume-edge-light), var(--lume-lift);
+      border-radius: 10px;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .lume-app:not(.lume-app--focus) .lume-app__body > .lume-sidebar {
+      margin: 0;
+      inset: 6px auto 6px 6px;
+      background: var(--lume-sheet-strong);
+      backdrop-filter: var(--lume-sheet-frost);
+      -webkit-backdrop-filter: var(--lume-sheet-frost);
+      box-shadow: var(--lume-edge-light), var(--lume-lift);
+      border-radius: 10px;
+    }
+  }
+
+  /* SideBar internal hierarchy: quiet secondary actions, crisp Apple rows */
+  .lume-sidebar__toolbar {
+    min-height: 40px;
+    padding: 6px 10px 4px 16px;
+    border-bottom: 0;
+    font-weight: var(--lume-font-weight-semibold);
+    letter-spacing: 0.015em;
+    color: var(--lume-text-secondary);
+  }
+
+  .lume-sidebar__toolbar-actions {
+    gap: 2px;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .lume-sidebar__toolbar-actions button {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-sidebar__toolbar-actions button:hover {
+    background: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-sidebar__content {
+    padding: 4px 8px 12px;
+  }
+
+  .lume-sidebar__section-heading {
+    font-weight: var(--lume-font-weight-semibold);
+    letter-spacing: 0.015em;
+    color: var(--lume-glass-ink);
+    border-radius: 8px;
+  }
+
+  .lume-sidebar__file,
+  .lume-sidebar__editor-row,
+  .lume-sidebar__workspace-root,
+  .lume-document-inspector__heading {
+    border-radius: 7px;
+  }
+
+  .lume-sidebar__editor-close,
+  .lume-sidebar__workspace-close {
+    border-radius: 6px;
+  }
+
+  .lume-sidebar__file:hover,
+  .lume-sidebar__editor-row:hover,
+  .lume-sidebar__editor-row:focus-within,
+  .lume-sidebar__workspace-root:hover,
+  .lume-sidebar__workspace-close:hover,
+  .lume-document-inspector__heading:hover,
+  .lume-statusbar__sidebar-trigger:hover,
+  .lume-app-menu__trigger:hover {
+    background: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-sidebar .lume-sidebar__file--active,
+  .lume-sidebar .lume-sidebar__editor-row.lume-sidebar__file--active,
+  .lume-sidebar .lume-sidebar__editor-row.lume-sidebar__file--active:hover,
+  .lume-document-inspector .lume-document-inspector__heading--active,
+  .lume-document-inspector .lume-document-inspector__heading--active:hover {
+    background: var(--lume-selection);
+    color: var(--lume-selected-ink);
+    box-shadow: inset 0 0 0 0.5px var(--lume-selection-ring);
+    font-weight: var(--lume-font-weight-medium);
+  }
+
+  .lume-sidebar__open-folder {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    margin: 4px 0 0;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px dashed var(--lume-hairline);
+    background: transparent;
+    box-shadow: none;
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-sidebar__open-folder:hover {
+    border-style: solid;
+    background: var(--lume-control-bg-subtle);
+    box-shadow: var(--lume-control-shadow-subtle);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-document-inspector__outline {
+    padding: 0 8px;
+  }
+
+  .lume-document-inspector__guide {
+    opacity: 0.45;
+  }
+
+  /* StatusBar subtle interactive controls & AppActionMenu trigger */
+  .lume-statusbar__divider {
+    background-color: var(--lume-hairline);
+  }
+
+  .lume-statusbar__sidebar-trigger,
+  .lume-app-menu__trigger--compact {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-titlebar .lume-app-menu__trigger {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-statusbar .lume-statusbar__sidebar-trigger--active,
+  .lume-statusbar .lume-statusbar__sidebar-trigger--active:hover,
+  .lume-app-menu__trigger--open,
+  .lume-app-menu__trigger--open:hover {
+    background: var(--lume-selection);
+    color: var(--lume-selected-ink);
+    box-shadow: inset 0 0 0 0.5px var(--lume-selection-ring);
+  }
+
+  .lume-statusbar :is(#document-language, #document-eol) {
+    border-radius: 6px;
+    padding: 0 6px;
+  }
+
+  .lume-statusbar :is(#document-language, #document-eol):hover,
+  .lume-statusbar :is(#document-language, #document-eol)[aria-expanded='true'] {
+    background: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  /* Code editor view: seamless paper gutter, breathable padding & calm Xcode-like active line */
+  .text-editor .cm-gutters {
+    background: var(--lume-paper-bg);
+  }
+
+  .text-editor .cm-content {
+    padding-block: 16px 24px;
+  }
+
+  .text-editor .cm-lineNumbers .cm-gutterElement {
+    padding-inline: 14px 4px;
+    color: var(--lume-glass-ink);
+  }
+
+  .text-editor .cm-focused:not(:has(.cm-selectionBackground)) .cm-activeLine,
+  .text-editor .cm-focused:not(:has(.cm-selectionBackground)) .cm-activeLineGutter {
+    background: var(--lume-hover);
+  }
+
+  .text-editor .cm-focused .cm-lineNumbers .cm-activeLineGutter {
+    color: var(--lume-text-primary);
+    box-shadow: none;
+  }
+
+  .lume-markdown-content .milkdown-code-block .tools {
+    background-image: none;
+    border-color: var(--lume-hairline);
+  }
+
+  /* ===== 4. Apple Frosted Glass Menus (Concentric: 14px outer / 5px pad / 9px items) ===== */
+  .lume-app-menu,
+  .lume-titlebar__context-menu,
+  .lume-tabs__context-menu,
+  .lume-sidebar__context-menu,
+  .lume-editor-context-menu,
+  .lume-settings-select__menu--status,
+  .lume-markdown-content .milkdown-code-block .list-wrapper {
+    padding: 5px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--lume-sheet);
+    background-image: none;
+    box-shadow: var(--lume-edge-light), var(--lume-lift);
+    backdrop-filter: var(--lume-sheet-frost);
+    -webkit-backdrop-filter: var(--lume-sheet-frost);
+  }
+
+  .lume-app-menu__separator {
+    background-color: var(--lume-hairline);
+  }
+
+  .lume-app-menu__item:not(:disabled):is(:hover, :focus-visible) {
+    background: var(--lume-apple-accent);
+    color: #ffffff;
+  }
+
+  .lume-app-menu__item:not(:disabled):is(:hover, :focus-visible) .lume-app-menu__hint {
+    color: rgb(255 255 255 / 78%);
+  }
+
+  .lume-app-menu__check {
+    color: var(--lume-apple-accent);
+  }
+
+  .lume-app-menu__item:not(:disabled):is(:hover, :focus-visible) .lume-app-menu__check {
+    color: #ffffff;
+  }
+
+  :is(
+      .lume-titlebar__context-menu,
+      .lume-tabs__context-menu,
+      .lume-sidebar__context-menu,
+      .lume-editor-context-menu
+    )
+    button {
+    min-height: 30px;
+    height: auto;
+    padding: 5px 10px;
+    border-radius: 9px;
+    transition:
+      background-color 110ms ease-out,
+      color 110ms ease-out;
+  }
+
+  :is(
+      .lume-titlebar__context-menu,
+      .lume-tabs__context-menu,
+      .lume-sidebar__context-menu,
+      .lume-editor-context-menu
+    )
+    button:not(:disabled):is(:hover, :focus-visible) {
+    background: var(--lume-apple-accent);
+    color: #ffffff;
+  }
+
+  :is(
+      .lume-titlebar__context-menu,
+      .lume-tabs__context-menu,
+      .lume-sidebar__context-menu,
+      .lume-editor-context-menu
+    )
+    button:not(:disabled):is(:hover, :focus-visible)
+    .lume-titlebar__menu-hint {
+    color: rgb(255 255 255 / 78%);
+  }
+
+  .lume-sidebar__context-menu .lume-sidebar__danger-action:not(:disabled):is(:hover, :focus-visible) {
+    background: #e5484d;
+    color: #ffffff;
+  }
+
+  .lume-tabs__context-separator,
+  .lume-editor-context-menu__separator {
+    background-color: var(--lume-hairline);
+    margin: 4px 10px;
+  }
+
+  /* StatusBar dropdown menus (language / EOL): match Apple frosted menus without touching Settings */
+  .lume-settings-select__menu--status {
+    padding: 5px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--lume-sheet);
+    box-shadow: var(--lume-edge-light), var(--lume-lift);
+    backdrop-filter: var(--lume-sheet-frost);
+    -webkit-backdrop-filter: var(--lume-sheet-frost);
+  }
+
+  .lume-settings-select__menu--status .lume-settings-select__search {
+    padding: 4px 8px 7px;
+    margin-bottom: 4px;
+    gap: 6px;
+    border-bottom: 1px solid var(--lume-hairline);
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-settings-select__menu--status .lume-settings-select__search-input,
+  .lume-settings-select__menu--status .lume-settings-select__search-input:focus {
+    min-height: 24px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .lume-settings-select__menu--status .lume-settings-select__group {
+    padding: 6px 10px 3px;
+    color: var(--lume-glass-ink);
+    font-weight: var(--lume-font-weight-semibold);
+    letter-spacing: 0.015em;
+  }
+
+  .lume-settings-select__menu--status .language-divider {
+    background: var(--lume-hairline);
+    margin: 4px 8px;
+  }
+
+  .lume-settings-select__menu--status .lume-settings-select__option {
+    min-height: 30px;
+    padding: 4px 10px 4px 22px;
+    border-radius: 9px;
+    transition:
+      background-color 110ms ease-out,
+      color 110ms ease-out;
+  }
+
+  .lume-settings-select__menu--status .language-check {
+    left: 6px;
+    color: var(--lume-apple-accent);
+  }
+
+  .lume-settings-select__menu--status .lume-settings-select__option:hover,
+  .lume-settings-select__menu--status .lume-settings-select__option--active {
+    background: var(--lume-apple-accent);
+    color: #ffffff;
+  }
+
+  .lume-settings-select__menu--status
+    :is(.lume-settings-select__option:hover, .lume-settings-select__option--active)
+    :is(.language-check, .language-detected) {
+    color: rgb(255 255 255 / 86%);
+  }
+
+  /* ===== 5. Spotlight Command Palette & Modal Glass Sheets ===== */
+  .lume-command-palette,
+  .lume-unsaved,
+  .lume-conflict,
+  .lume-git-backdrop {
+    background: rgb(0 0 0 / 16%);
+    backdrop-filter: blur(8px) saturate(115%);
+    -webkit-backdrop-filter: blur(8px) saturate(115%);
+  }
+
+  &[data-theme='dark']
+    :is(.lume-command-palette, .lume-unsaved, .lume-conflict, .lume-git-backdrop) {
+    background: rgb(0 0 0 / 44%);
+  }
+
+  /* Command Palette: macOS Spotlight concentric glass (20px outer / 8px list pad / 12px row) */
+  .lume-command-palette__panel {
+    --lume-text-tertiary: var(--lume-glass-ink);
+    border: 0;
+    border-radius: 20px;
+    background: var(--lume-sheet);
+    box-shadow: var(--lume-edge-light), var(--lume-lift-spotlight);
+    backdrop-filter: var(--lume-sheet-frost);
+    -webkit-backdrop-filter: var(--lume-sheet-frost);
+  }
+
+  .lume-command-palette__header {
+    padding: 14px 18px 12px;
+    background: transparent;
+    border-bottom: 1px solid var(--lume-hairline);
+  }
+
+  .lume-command-palette__input,
+  .lume-command-palette__input:focus {
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: calc(var(--lume-interface-font-size) + 2px);
+    font-weight: var(--lume-font-weight-regular);
+  }
+
+  .lume-command-palette__list {
+    padding: 8px;
+    gap: 2px;
+  }
+
+  .lume-command-palette__item {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    transition:
+      background-color 110ms ease-out,
+      color 110ms ease-out;
+  }
+
+  .lume-command-palette__item:hover:not(.lume-command-palette__item--active) {
+    background: var(--lume-hover);
+    border-color: transparent;
+    color: var(--lume-text-primary);
+  }
+
+  .lume-command-palette__item--active,
+  .lume-command-palette__item--active:hover {
+    background: var(--lume-apple-accent);
+    border-color: transparent;
+    color: #ffffff;
+  }
+
+  .lume-command-palette__item--active .lume-command-palette__hint,
+  .lume-command-palette__item--active:hover .lume-command-palette__hint {
+    color: rgb(255 255 255 / 78%);
+  }
+
+  /* Confirmation, Conflict, Export & Git Glass Sheets */
+  .lume-export-dialog::backdrop,
+  .lume-node-properties::backdrop {
+    background: rgb(0 0 0 / 16%);
+    backdrop-filter: blur(8px) saturate(115%);
+    -webkit-backdrop-filter: blur(8px) saturate(115%);
+  }
+
+  &[data-theme='dark'] :is(.lume-export-dialog::backdrop, .lume-node-properties::backdrop) {
+    background: rgb(0 0 0 / 44%);
+  }
+
+  .lume-unsaved__dialog,
+  .lume-conflict__dialog,
+  .lume-export-dialog,
+  .lume-node-properties,
+  .lume-git-clone,
+  .git-auth,
+  .lume-git {
+    --lume-text-tertiary: var(--lume-glass-ink);
+    border: 0;
+    border-radius: 20px;
+    background: var(--lume-sheet-strong);
+    box-shadow: var(--lume-edge-light), var(--lume-lift);
+    backdrop-filter: var(--lume-sheet-frost);
+    -webkit-backdrop-filter: var(--lume-sheet-frost);
+  }
+
+  .lume-git__header,
+  .lume-export-dialog__header {
+    background: transparent;
+    border-color: var(--lume-hairline);
+  }
+
+  .lume-export-dialog__header button,
+  .lume-node-properties__close {
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: var(--lume-glass-ink);
+  }
+
+  .lume-export-dialog__header button:hover,
+  .lume-node-properties__close:hover {
+    background: var(--lume-hover);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-export-dialog {
+    overflow: visible;
+  }
+
+  .lume-export-dialog__body {
+    padding-bottom: 24px;
+  }
+
+  .lume-export-dialog__actions {
+    align-items: center;
+    gap: 10px;
+    padding-right: 4px;
+  }
+
+  .lume-node-properties__actions {
+    background: transparent;
+    border-top-color: var(--lume-hairline);
+  }
+
+  .lume-node-properties :is(input, textarea) {
+    border-radius: 10px;
+    border-color: var(--lume-hairline);
+    background: var(--lume-hover);
+  }
+
+  .lume-node-properties :is(input, textarea):focus {
+    border-color: var(--lume-apple-accent);
+    background: var(--lume-control-bg-subtle);
+  }
+
+  .lume-git__tabs--glass {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--lume-hairline);
+  }
+
+  .lume-git :is(input, textarea, select) {
+    border-radius: 10px;
+  }
+
+  .lume-unsaved__button,
+  .lume-conflict__actions button,
+  .lume-app__git-conflict button,
+  .lume-git .lume-git__primary,
+  .lume-git-clone button,
+  .git-auth button,
+  .lume-export-dialog__actions > button,
+  .lume-node-properties__actions button {
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 var(--lume-glint);
+  }
+
+  /* ===== 6. Compact Floating Overlays OVER Scrolling Content (React WebGL Liquid Glass) ===== */
+  .lume-floating-toolbar,
+  .lume-find-replace,
+  .code-jump,
+  .lume-file-drop-message {
+    isolation: isolate;
+    border-color: var(--lume-hairline);
+    background: var(--lume-sheet);
+    background-image: none;
+    box-shadow: var(--lume-edge-light), var(--lume-lift);
+    backdrop-filter: var(--lume-sheet-frost);
+    -webkit-backdrop-filter: var(--lume-sheet-frost);
+  }
+
+  .lume-floating-toolbar {
+    height: 36px;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 999px;
+  }
+
+  .lume-selection-toolbar__label {
+    padding: 0 6px 0 10px;
+  }
+
+  .lume-floating-toolbar button {
+    border-radius: 999px;
+  }
+
+  .lume-floating-toolbar button:not(:disabled):hover,
+  .lume-floating-toolbar button:focus-visible,
+  .lume-floating-toolbar button.is-active {
+    background-color: var(--lume-hover-strong);
+    color: var(--lume-text-primary);
+  }
+
+  .lume-floating-toolbar button.is-active {
+    background-color: var(--lume-selection);
+    color: var(--lume-selected-ink);
+  }
+
+  .lume-find-replace,
+  .code-jump {
+    border-radius: 14px;
+    padding: 5px 6px;
+  }
+
+  .code-jump {
+    padding-left: 11px;
+  }
+
+  .lume-find-replace button,
+  .code-jump button {
+    border-radius: 8px;
+  }
+
+  .lume-find-replace__field,
+  .code-jump input {
+    border-radius: 9px;
+    border-color: transparent;
+    background-color: var(--lume-hover);
+    box-shadow: none;
+  }
+
+  .lume-find-replace__field:focus-within,
+  .code-jump input:focus {
+    border-color: var(--lume-apple-accent);
+    background-color: var(--lume-control-bg-subtle);
+  }
+
+  .lume-file-drop-message {
+    border-radius: 999px;
+    padding: 8px 10px 8px 16px;
+  }
+
+  .lume-file-drop-message button {
+    border-radius: 999px;
+  }
+
+  .lume-wysiwyg-pane__notice {
+    border: 0;
+    border-radius: 999px;
+    background: var(--lume-sheet-strong);
+    box-shadow: var(--lume-edge-light), var(--lume-lift);
+    backdrop-filter: var(--lume-sheet-frost);
+    -webkit-backdrop-filter: var(--lume-sheet-frost);
+  }
+
+  /* Keep floating side-island scrollbars clear of 10px bottom corners */
+  .lume-sidebar__content::-webkit-scrollbar-track,
+  .lume-document-inspector__content::-webkit-scrollbar-track {
+    margin-block: 4px 10px;
+  }
+
+  /* Focus rings */
+  :is(
+      .lume-titlebar,
+      .lume-tabs,
+      .lume-sidebar,
+      .lume-command-palette,
+      .lume-document-inspector,
+      .lume-floating-toolbar,
+      .lume-statusbar
+    )
+    button:focus-visible {
+    outline: 2px solid var(--lume-apple-accent);
+    outline-offset: -2px;
+  }
+
+  /* Subtle Apple tactile press feedback */
+  @media (prefers-reduced-motion: no-preference) {
+    :is(
+      .lume-titlebar__tool,
+      .lume-sidebar__toolbar-actions button,
+      .lume-tabs__new,
+      .lume-floating-toolbar button,
+      .lume-statusbar__sidebar-trigger,
+      .lume-app-menu__trigger
+    ) {
+      transition:
+        scale 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 140ms ease-out,
+        box-shadow 160ms ease-out,
+        color 140ms ease-out;
+      &:active:not(:disabled) {
+        scale: 0.94;
+      }
+    }
+  }
+}

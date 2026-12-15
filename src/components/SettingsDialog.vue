@@ -5,6 +5,8 @@
  * 使用原生 dialog 提供分类式的应用设置入口。
  */
 import { language, languageOptions, setLanguage, t } from '@/app/i18n'
+import SettingsSwitch from './SettingsSwitch.vue'
+import { interfaceStyle } from '@/app/preferences/useInterfaceStyle'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Braces,
@@ -303,7 +305,7 @@ onBeforeUnmount(() => dialogRef.value?.close())
           </button>
         </nav>
 
-        <div class="lume-settings__content">
+        <div v-if="open" class="lume-settings__content">
           <section v-if="activeCategory === 'general'" class="lume-settings__section">
             <SettingsSelect
               id="app-language"
@@ -394,66 +396,31 @@ onBeforeUnmount(() => dialogRef.value?.close())
               :container="dialogRef"
               @change="code.width = $event"
             />
-            <button
+            <SettingsSwitch
               v-for="[key, label] in codeSwitches"
               :key="key"
-              type="button"
-              role="switch"
-              :aria-checked="code[key]"
-              class="lume-settings__option lume-settings__option--toggle"
-              :class="{ 'lume-settings__option--active': code[key] }"
-              @click="code[key] = !code[key]"
-            >
-              <span class="lume-settings__option-copy"
-                ><strong>{{ t(label) }}</strong></span
-              >
-              <span class="lume-settings__check" aria-hidden="true"></span>
-            </button>
+              v-model="code[key]"
+              :label="t(label)"
+            />
           </section>
           <section
             v-if="activeCategory === 'editor'"
             class="lume-settings__section lume-settings__section--divided"
           >
-            <button
-              type="button"
-              class="lume-settings__option lume-settings__option--toggle"
-              :class="{ 'lume-settings__option--active': tabsEnabled }"
-              role="switch"
-              :aria-checked="tabsEnabled"
-              :aria-label="t('显示文档标签栏')"
-              aria-describedby="tabs-setting-description"
-              @click="emit('update:tabs-enabled', !tabsEnabled)"
-            >
-              <span class="lume-settings__option-copy">
-                <strong>{{ t('显示文档标签栏') }}</strong>
-                <small id="tabs-setting-description">
-                  {{
-                    t(
-                      '在标题栏切换多个文档，默认启用。关闭后显示当前文件标题，不会关闭已打开的文档。',
-                    )
-                  }}
-                </small>
-              </span>
-              <span class="lume-settings__check" aria-hidden="true"></span>
-            </button>
-            <button
-              type="button"
-              class="lume-settings__option lume-settings__option--toggle"
-              :class="{ 'lume-settings__option--active': statusBarEnabled }"
-              role="switch"
-              :aria-checked="statusBarEnabled"
-              :aria-label="t('显示状态栏')"
-              aria-describedby="status-bar-setting-description"
-              @click="emit('update:status-bar-enabled', !statusBarEnabled)"
-            >
-              <span class="lume-settings__option-copy">
-                <strong>{{ t('显示状态栏') }}</strong>
-                <small id="status-bar-setting-description">
-                  {{ t('在窗口底部显示行列位置、字数、字符数和阅读时长，默认开启。') }}
-                </small>
-              </span>
-              <span class="lume-settings__check" aria-hidden="true"></span>
-            </button>
+            <SettingsSwitch
+              :model-value="tabsEnabled"
+              :label="t('显示文档标签栏')"
+              :description="
+                t('在标题栏切换多个文档，默认启用。关闭后显示当前文件标题，不会关闭已打开的文档。')
+              "
+              @update:model-value="emit('update:tabs-enabled', $event)"
+            />
+            <SettingsSwitch
+              :model-value="statusBarEnabled"
+              :label="t('显示状态栏')"
+              :description="t('在窗口底部显示行列位置、字数、字符数和阅读时长，默认开启。')"
+              @update:model-value="emit('update:status-bar-enabled', $event)"
+            />
           </section>
 
           <template v-if="activeCategory === 'markdown'">
@@ -472,59 +439,25 @@ onBeforeUnmount(() => dialogRef.value?.close())
               </div>
               <div class="lume-settings__options lume-settings__options--stacked">
                 <template v-for="extension in group.extensions" :key="extension.id">
-                  <button
-                    type="button"
-                    class="lume-settings__option lume-settings__option--toggle"
-                    role="switch"
-                    :aria-checked="markdownPreferences.enabled[extension.id]"
-                    :aria-label="extension.label"
-                    :aria-describedby="`markdown-description-${extension.id}`"
-                    :class="{
-                      'lume-settings__option--active': markdownPreferences.enabled[extension.id],
-                    }"
-                    @click="
-                      markdownPreferences.enabled[extension.id] =
-                        !markdownPreferences.enabled[extension.id]
-                    "
-                  >
-                    <span class="lume-settings__option-copy">
-                      <strong>{{ extension.label }}</strong>
-                      <small :id="`markdown-description-${extension.id}`">
-                        {{ extension.description }}
-                      </small>
-                    </span>
-                    <span class="lume-settings__check" aria-hidden="true"></span>
-                  </button>
-                  <button
+                  <SettingsSwitch
+                    v-model="markdownPreferences.enabled[extension.id]"
+                    :label="extension.label"
+                    :description="extension.description"
+                  />
+                  <SettingsSwitch
                     v-if="extension.id === 'emoji'"
-                    type="button"
-                    class="lume-settings__option lume-settings__option--toggle"
-                    role="switch"
-                    :aria-label="t('自动触发表情符号补全')"
-                    aria-describedby="markdown-emoji-completion-description"
-                    :aria-checked="markdownPreferences.emojiCompletion === 'auto'"
+                    :model-value="markdownPreferences.emojiCompletion === 'auto'"
                     :disabled="!markdownPreferences.enabled.emoji"
-                    :class="{
-                      'lume-settings__option--active':
-                        markdownPreferences.emojiCompletion === 'auto',
-                    }"
-                    @click="
-                      markdownPreferences.emojiCompletion =
-                        markdownPreferences.emojiCompletion === 'auto' ? 'manual' : 'auto'
+                    :label="t('自动触发表情符号补全')"
+                    :description="
+                      t(
+                        '输入冒号和名称时自动显示建议；关闭后按 Esc 手动触发，用 ↑ / ↓ 选择，按 Enter 或 Tab 确认。需先启用表情符号。',
+                      )
                     "
-                  >
-                    <span class="lume-settings__option-copy">
-                      <strong>{{ t('自动触发表情符号补全') }}</strong>
-                      <small id="markdown-emoji-completion-description">
-                        {{
-                          t(
-                            '输入冒号和名称时自动显示建议；关闭后按 Esc 手动触发，用 ↑ / ↓ 选择，按 Enter 或 Tab 确认。需先启用表情符号。',
-                          )
-                        }}
-                      </small>
-                    </span>
-                    <span class="lume-settings__check" aria-hidden="true"></span>
-                  </button>
+                    @update:model-value="
+                      markdownPreferences.emojiCompletion = $event ? 'auto' : 'manual'
+                    "
+                  />
                 </template>
               </div>
             </section>
@@ -726,6 +659,38 @@ onBeforeUnmount(() => dialogRef.value?.close())
             </div>
           </section>
 
+          <section
+            v-if="activeCategory === 'appearance'"
+            class="lume-settings__section lume-settings__section--divided"
+          >
+            <div class="lume-settings__section-heading">
+              <h3 id="interface-style-heading" class="lume-settings__label">{{ t('界面样式') }}</h3>
+              <p class="lume-settings__hint">
+                {{ t('独立于主题，切换样式不会改变浅色或深色设置。') }}
+              </p>
+            </div>
+            <div
+              class="lume-settings__theme-options"
+              role="radiogroup"
+              aria-labelledby="interface-style-heading"
+            >
+              <label
+                v-for="style in ['standard', 'glass'] as const"
+                :key="style"
+                class="lume-settings__theme-option"
+                :class="{ 'lume-settings__theme-option--active': interfaceStyle === style }"
+              >
+                <input
+                  v-model="interfaceStyle"
+                  type="radio"
+                  name="interface-style"
+                  :value="style"
+                />
+                <span>{{ style === 'glass' ? t('液态玻璃') : t('标准') }}</span>
+              </label>
+            </div>
+          </section>
+
           <InterfaceFontSettings
             v-if="activeCategory === 'appearance'"
             :font="interfaceFont"
@@ -750,27 +715,17 @@ onBeforeUnmount(() => dialogRef.value?.close())
                 {{ t('仅适用于工作区 {0}', gitWorkspace) }}
               </p>
               <div class="lume-settings__git-group">
-                <button
-                  type="button"
+                <SettingsSwitch
                   class="lume-settings__git-row lume-settings__git-toggle"
-                  role="switch"
-                  :aria-checked="gitAutoPush.enabled"
-                  aria-labelledby="git-auto-push-label"
-                  aria-describedby="git-auto-push-description"
-                  @click="
-                    emit('update:git-auto-push', { ...gitAutoPush, enabled: !gitAutoPush.enabled })
+                  :model-value="gitAutoPush.enabled"
+                  :label="t('自动推送')"
+                  :description="
+                    t('Lume 运行期间，定时将当前分支的本地提交推送到已配置的远程跟踪分支。')
                   "
-                >
-                  <span class="lume-settings__option-copy">
-                    <span id="git-auto-push-label" class="lume-settings__inline-label">
-                      {{ t('自动推送') }}
-                    </span>
-                    <small id="git-auto-push-description">
-                      {{ t('Lume 运行期间，定时将当前分支的本地提交推送到已配置的远程跟踪分支。') }}
-                    </small>
-                  </span>
-                  <span class="lume-settings__git-switch" aria-hidden="true"></span>
-                </button>
+                  @update:model-value="
+                    emit('update:git-auto-push', { ...gitAutoPush, enabled: $event })
+                  "
+                />
                 <label class="lume-settings__git-row">
                   <span class="lume-settings__option-copy">
                     <span id="git-auto-push-interval-label" class="lume-settings__inline-label">
@@ -952,49 +907,9 @@ onBeforeUnmount(() => dialogRef.value?.close())
   border-top: 1px solid var(--lume-border-subtle);
 }
 
-.lume-settings__git-toggle {
-  width: 100%;
-  font: inherit;
-  text-align: left;
-}
-
-.lume-settings__git-switch {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  width: 36px;
-  height: 20px;
-  padding: 2px;
-  border: 1px solid var(--lume-border-strong);
-  border-radius: var(--lume-radius-full);
-  background-color: var(--lume-bg-surface-raised);
-}
-
-.lume-settings__git-switch::before {
-  content: '';
-  width: 14px;
-  height: 14px;
-  border-radius: var(--lume-radius-full);
-  background-color: var(--lume-text-tertiary);
-}
-
-.lume-settings__git-toggle[aria-checked='true'] .lume-settings__git-switch {
-  justify-content: flex-end;
-  border-color: var(--lume-accent-default);
-  background-color: var(--lume-accent-default);
-}
-
-.lume-settings__git-toggle[aria-checked='true'] .lume-settings__git-switch::before {
-  background-color: var(--lume-accent-contrast);
-}
-
-.lume-settings__git-toggle:focus-visible {
-  outline: none;
-}
-
-.lume-settings__git-toggle:focus-visible .lume-settings__git-switch {
-  outline: 2px solid var(--lume-accent-default);
-  outline-offset: 2px;
+.lume-settings__git-group .lume-settings__git-toggle {
+  border: 0;
+  background: transparent;
 }
 
 .lume-settings__git-field {
@@ -1272,16 +1187,6 @@ onBeforeUnmount(() => dialogRef.value?.close())
   transform: translateY(-1px);
 }
 
-.lume-settings__option--toggle {
-  min-height: 64px;
-}
-
-.lume-settings__option:disabled {
-  opacity: 0.5;
-  cursor: default;
-  transform: none;
-}
-
 .lume-settings__option--active {
   border-color: var(--lume-accent-default);
   background-color: var(--lume-accent-subtle);
@@ -1379,6 +1284,15 @@ onBeforeUnmount(() => dialogRef.value?.close())
     color var(--lume-transition-fast);
 }
 
+.lume-settings__theme-option input {
+  accent-color: var(--lume-accent-default);
+  cursor: pointer;
+}
+.lume-settings__theme-option:has(input:focus-visible) {
+  outline: 2px solid var(--lume-accent-default);
+  outline-offset: 2px;
+}
+
 .lume-settings__theme-option span {
   display: inline-block;
   overflow: hidden;
@@ -1436,6 +1350,21 @@ onBeforeUnmount(() => dialogRef.value?.close())
 
   .lume-settings__options {
     grid-template-columns: 1fr;
+  }
+
+  .lume-settings__check {
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--lume-border-strong);
+    border-radius: var(--lume-radius-full);
+    background-color: var(--lume-bg-surface);
+  }
+
+  .lume-settings__option--active .lume-settings__check {
+    border: 2px solid var(--lume-bg-surface);
+    background-color: var(--lume-accent-default);
+    box-shadow: 0 0 0 1px var(--lume-accent-default);
   }
 
   .lume-settings__theme-options {

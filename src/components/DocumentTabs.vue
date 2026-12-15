@@ -7,7 +7,6 @@
 import { isTextPath } from '@/features/files/textFiles'
 import { t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { vLiquidGlass } from '@/ui/glass/directive'
 import { FileDown, FileText, Plus, X } from 'lucide-vue-next'
 import { useDocument, type DocumentDropPosition, type OpenDocument } from '@composables/useDocument'
 import { useFileOps } from '@composables/useFileOps'
@@ -70,9 +69,7 @@ const contextDocumentIndex = computed(() =>
 )
 const canCloseOtherDocuments = computed(() => documents.value.length > 1)
 const canCloseLeftDocuments = computed(() => contextDocumentIndex.value > 0)
-const markdownDropPaths = computed(() =>
-  props.fileDropPaths.filter(isTextPath),
-)
+const markdownDropPaths = computed(() => props.fileDropPaths.filter(isTextPath))
 const fileDropLabel = computed(() => {
   if (markdownDropPaths.value.length === 0) return null
   if (markdownDropPaths.value.length > 1) {
@@ -436,7 +433,6 @@ onBeforeUnmount(() => {
       <div
         v-for="document in documents"
         :key="document.id"
-        v-liquid-glass="document.id === activeDocumentId || document.id === draggedDocumentId"
         class="lume-tabs__tab"
         :data-document-id="document.id"
         :class="{
@@ -619,7 +615,8 @@ onBeforeUnmount(() => {
   z-index: 1;
   background: var(--lume-glass-reflection), var(--lume-glass-surface);
   backdrop-filter: var(--lume-glass-filter, blur(8px)) blur(var(--lume-glass-control-blur, 0.4px));
-  -webkit-backdrop-filter: var(--lume-glass-filter, blur(8px)) blur(var(--lume-glass-control-blur, 0.4px));
+  -webkit-backdrop-filter: var(--lume-glass-filter, blur(8px))
+    blur(var(--lume-glass-control-blur, 0.4px));
   box-shadow:
     inset 0 0 0 1px var(--lume-glass-highlight),
     inset 0 1px 0 var(--lume-glass-rim),

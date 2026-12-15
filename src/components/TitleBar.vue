@@ -5,30 +5,32 @@
  * 显示当前文档与常用操作，并提供窗口拖拽区域。
  */
 import { t } from '@/app/i18n'
+import AppActionMenu from './AppActionMenu.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Check, Copy, FileText, Minus, MoreHorizontal, Square, X } from 'lucide-vue-next'
+import { Copy, FileText, Minus, Square, X } from 'lucide-vue-next'
 import { useFileOps } from '@composables/useFileOps'
 import { isWindowMaximized, minimizeWindow, toggleMaximizeWindow } from '@/platform/tauri/window'
-import { vLiquidGlass } from '@/ui/glass/directive'
-import { getShortcutCommand, getShortcutHint } from '@/app/preferences/useShortcutPreference'
-
-type MenuKind = 'window' | 'document'
+import { getShortcutCommand } from '@/app/preferences/useShortcutPreference'
 
 interface MenuItem {
   id: string
   label: string
-  hint?: string
-  checked?: boolean
   action: () => unknown
 }
 
-const MENU_WIDTH = { window: 168, document: 248 }
-const MENU_HEIGHT = { window: 106, document: 202 }
+const WINDOW_MENU_WIDTH = 168
+const WINDOW_MENU_HEIGHT = 106
 
-const props = defineProps<{
-  sidebarVisible: boolean
-  inspectorVisible: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    sidebarVisible: boolean
+    inspectorVisible: boolean
+    statusBarEnabled?: boolean
+  }>(),
+  {
+    statusBarEnabled: true,
+  },
+)
 const emit = defineEmits<{
   'open-settings': []
   'close-window': []
@@ -41,78 +43,30 @@ const emit = defineEmits<{
 
 const { currentFileName, currentFilePath, isDirty } = useFileOps()
 const isMaximized = ref(false)
-const moreButton = ref<HTMLButtonElement | null>(null)
 const contextMenu = ref<HTMLDivElement | null>(null)
 const contextMenuOpen = ref(false)
-const contextMenuKind = ref<MenuKind>('window')
 const contextMenuPosition = ref({ x: 0, y: 0 })
 
-const menuItems = computed<MenuItem[]>(() => {
-  if (contextMenuKind.value === 'window') {
-    return [
-      { id: 'minimize', label: t('最小化'), action: runMinimize },
-      {
-        id: 'maximize',
-        label: isMaximized.value ? t('还原') : t('最大化'),
-        action: handleToggleMaximize,
-      },
-      { id: 'close', label: t('关闭应用'), action: () => emit('close-window') },
-    ]
-  }
-  return [
-    {
-      id: 'save',
-      label: t('保存'),
-      hint: getShortcutHint('save-file'),
-      action: () => emit('save-file'),
-    },
-    {
-      id: 'export',
-      label: t('导出…'),
-      hint: getShortcutHint('export-file'),
-      action: () => emit('open-export'),
-    },
-    {
-      id: 'sidebar',
-      label: t('文件栏'),
-      hint: getShortcutHint('toggle-sidebar'),
-      checked: props.sidebarVisible,
-      action: () => emit('toggle-sidebar'),
-    },
-    {
-      id: 'inspector',
-      label: t('大纲与统计'),
-      hint: getShortcutHint('toggle-inspector'),
-      checked: props.inspectorVisible,
-      action: () => emit('toggle-inspector'),
-    },
-    {
-      id: 'commands',
-      label: t('命令面板'),
-      hint: getShortcutHint('open-command-palette'),
-      action: () => emit('open-command-palette'),
-    },
-    {
-      id: 'settings',
-      label: t('偏好设置'),
-      hint: getShortcutHint('toggle-settings'),
-      action: () => emit('open-settings'),
-    },
-  ]
-})
+const menuItems = computed<MenuItem[]>(() => [
+  { id: 'minimize', label: t('最小化'), action: runMinimize },
+  {
+    id: 'maximize',
+    label: isMaximized.value ? t('还原') : t('最大化'),
+    action: handleToggleMaximize,
+  },
+  { id: 'close', label: t('关闭应用'), action: () => emit('close-window') },
+])
 
-const closeContextMenu = (restoreFocus = false) => {
+const closeContextMenu = () => {
   if (!contextMenuOpen.value) return
   contextMenuOpen.value = false
-  if (restoreFocus && contextMenuKind.value === 'document') moreButton.value?.focus()
 }
 
-const openMenu = async (kind: MenuKind, x: number, y: number) => {
+const openWindowMenu = async (x: number, y: number) => {
   const margin = 8
-  contextMenuKind.value = kind
   contextMenuPosition.value = {
-    x: Math.max(margin, Math.min(x, window.innerWidth - MENU_WIDTH[kind] - margin)),
-    y: Math.max(margin, Math.min(y, window.innerHeight - MENU_HEIGHT[kind] - margin)),
+    x: Math.max(margin, Math.min(x, window.innerWidth - WINDOW_MENU_WIDTH - margin)),
+    y: Math.max(margin, Math.min(y, window.innerHeight - WINDOW_MENU_HEIGHT - margin)),
   }
   contextMenuOpen.value = true
   await nextTick()
@@ -120,20 +74,11 @@ const openMenu = async (kind: MenuKind, x: number, y: number) => {
 }
 
 const handleOpenContextMenu = (event: MouseEvent) => {
-  void openMenu('window', event.clientX, event.clientY)
-}
-
-const handleToggleMoreMenu = () => {
-  if (contextMenuOpen.value && contextMenuKind.value === 'document') {
-    closeContextMenu(true)
-    return
-  }
-  const bounds = moreButton.value?.getBoundingClientRect()
-  if (bounds) void openMenu('document', bounds.right - MENU_WIDTH.document, bounds.bottom + 6)
+  void openWindowMenu(event.clientX, event.clientY)
 }
 
 const handleMenuItemClick = (item: MenuItem) => {
-  closeContextMenu(true)
+  closeContextMenu()
   void item.action()
 }
 
@@ -150,11 +95,11 @@ function handleContextMenuKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     event.preventDefault()
     event.stopPropagation()
-    closeContextMenu(true)
+    closeContextMenu()
     return
   }
   if (event.key === 'Tab') {
-    closeContextMenu(true)
+    closeContextMenu()
     return
   }
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
@@ -174,7 +119,7 @@ function handleContextMenuKeydown(event: KeyboardEvent) {
 }
 
 function handleWindowKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') closeContextMenu(true)
+  if (event.key === 'Escape') closeContextMenu()
   if (getShortcutCommand(event)) closeContextMenu()
 }
 
@@ -221,24 +166,20 @@ onBeforeUnmount(() => {
 
     <div class="lume-titlebar__drag-space" data-tauri-drag-region aria-hidden="true"></div>
 
-    <div class="lume-titlebar__tools">
-      <button
-        ref="moreButton"
-        class="lume-titlebar__tool lume-titlebar__more"
-        type="button"
-        :title="t('更多操作')"
-        :aria-label="t('更多操作')"
-        aria-haspopup="menu"
-        :aria-expanded="contextMenuOpen && contextMenuKind === 'document'"
-        :aria-controls="
-          contextMenuOpen && contextMenuKind === 'document' ? 'lume-titlebar-menu' : undefined
-        "
-        @pointerdown.stop
-        @click="handleToggleMoreMenu"
-        @keydown.down.prevent="handleToggleMoreMenu"
-      >
-        <MoreHorizontal :size="18" />
-      </button>
+    <div v-if="!props.statusBarEnabled" class="lume-titlebar__tools">
+      <AppActionMenu
+        placement="bottom-end"
+        :sidebar-visible="props.sidebarVisible"
+        :inspector-visible="props.inspectorVisible"
+        @open="closeContextMenu()"
+        @save-file="emit('save-file')"
+        @open-export="emit('open-export')"
+        @toggle-sidebar="emit('toggle-sidebar')"
+        @toggle-inspector="emit('toggle-inspector')"
+        @open-command-palette="emit('open-command-palette')"
+        @open-settings="emit('open-settings')"
+      />
+      <span class="lume-titlebar__divider" aria-hidden="true"></span>
     </div>
 
     <div class="lume-titlebar__right">
@@ -280,14 +221,13 @@ onBeforeUnmount(() => {
       v-if="contextMenuOpen"
       id="lume-titlebar-menu"
       ref="contextMenu"
-      v-liquid-glass
       class="lume-titlebar__context-menu"
       role="menu"
-      :aria-label="contextMenuKind === 'window' ? t('窗口操作') : t('更多操作')"
+      :aria-label="t('窗口操作')"
       :style="{
         left: contextMenuPosition.x + 'px',
         top: contextMenuPosition.y + 'px',
-        width: `${MENU_WIDTH[contextMenuKind]}px`,
+        width: `${WINDOW_MENU_WIDTH}px`,
       }"
       @contextmenu.prevent
       @keydown="handleContextMenuKeydown"
@@ -297,13 +237,10 @@ onBeforeUnmount(() => {
         v-for="item in menuItems"
         :key="item.id"
         type="button"
-        :role="item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
-        :aria-checked="item.checked"
+        role="menuitem"
         @click="handleMenuItemClick(item)"
       >
         <span class="lume-titlebar__menu-label">{{ item.label }}</span>
-        <Check v-if="item.checked" :size="14" :stroke-width="1.7" />
-        <span v-if="item.hint" class="lume-titlebar__menu-hint">{{ item.hint }}</span>
       </button>
     </div>
   </Teleport>
@@ -381,7 +318,15 @@ onBeforeUnmount(() => {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+}
+
+.lume-titlebar__divider {
+  width: 1px;
+  height: 14px;
+  margin: 0 2px 0 4px;
+  flex-shrink: 0;
+  background-color: var(--lume-border-subtle);
 }
 
 .lume-titlebar__tool {

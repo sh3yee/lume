@@ -11,6 +11,7 @@ export default [
       '**/dist/**',
       '**/dist-ssr/**',
       'src-tauri/**',
+      'vendor/liquid-glass/**',
       '.agents/**',
       '.vscode/**',
       '.idea/**',

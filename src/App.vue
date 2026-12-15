@@ -8,6 +8,7 @@
     <TitleBar
       :sidebar-visible="sidebarVisible && !focusMode"
       :inspector-visible="inspectorVisible && !focusMode"
+      :status-bar-enabled="statusBarEnabled"
       @toggle-sidebar="toggleSidebar"
       @toggle-inspector="handleToggleInspector"
       @open-command-palette="commandPalette.open"
@@ -65,9 +66,15 @@
       :container="appRoot"
       :language="editorLanguage"
       :sidebar-visible="sidebarVisible && !focusMode"
+      :inspector-visible="inspectorVisible && !focusMode"
       @change-language="changeLanguage"
       @change-eol="changeEol"
       @toggle-sidebar="toggleSidebar"
+      @toggle-inspector="handleToggleInspector"
+      @open-command-palette="commandPalette.open"
+      @save-file="saveCurrentFile()"
+      @open-export="handleOpenExport"
+      @open-settings="openSettings"
     />
     <CommandPalette
       :key="Number(commandPalette.choosingLanguage.value)"
@@ -188,6 +195,7 @@ import { useDocumentSessionPersistence } from '@/app/lifecycle/useDocumentSessio
 import { useFileDrop } from '@/app/lifecycle/useFileDrop'
 import { useWindowPersistence } from '@/app/lifecycle/useWindowPersistence'
 import { useWorkspaceLifecycle } from '@/app/lifecycle/useWorkspaceLifecycle'
+import { useInterfaceStyle } from '@/app/preferences/useInterfaceStyle'
 import { useThemePreference } from '@/app/preferences/useThemePreference'
 import { useWritingPreference } from '@/app/preferences/useWritingPreference'
 import { useInterfacePreference } from '@/app/preferences/useInterfacePreference'
@@ -317,6 +325,7 @@ const activeGitConflict = computed(() =>
   getGitConflictWorkspace(activeDocument.value?.path ?? null),
 )
 const { themePreference } = useThemePreference()
+useInterfaceStyle()
 const { writingWidth, writingFont, fontSize, lineHeight } = useWritingPreference()
 const { interfaceFont, interfaceFontSize, outlineFontSize } = useInterfacePreference()
 const { tabsEnabled } = useTabsPreference()
