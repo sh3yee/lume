@@ -40,9 +40,9 @@
 <br />
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lume-dark.jpg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/lume-light.jpg" />
-  <img src="docs/assets/lume-light.jpg" alt="Lume 界面预览" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lume-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/lume-light.png" />
+  <img src="docs/assets/lume-light.png" alt="Lume 界面预览" width="100%" />
 </picture>
 
 <sub><i>随你的 GitHub 明暗主题自动切换预览 · 本地文件直读写 · 无需账号即可长期写作</i></sub>
@@ -105,24 +105,24 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-light.jpg" alt="Lume 浅色液态玻璃主题" />
+      <img src="docs/assets/lume-light.png" alt="Lume 浅色液态玻璃主题" />
       <br />
       <sub><strong>浅色 · 液态玻璃</strong> — 澄净纸面画布、悬浮磨砂侧栏与实时大纲浮岛</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-dark.jpg" alt="Lume 深色液态玻璃主题" />
+      <img src="docs/assets/lume-dark.png" alt="Lume 深色液态玻璃主题" />
       <br />
       <sub><strong>深色 · 液态玻璃</strong> — 柔和低眩光中性暗色，搭配通透悬浮面板</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-code.jpg" alt="Lume 代码编辑模式" />
+      <img src="docs/assets/lume-code.png" alt="Lume 代码编辑模式" />
       <br />
       <sub><strong>代码编辑模式</strong> — 全语义 13 色位高亮、代码折叠、行号与实时文档统计</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-preferences.jpg" alt="Lume 偏好设置与 10 套代码主题" />
+      <img src="docs/assets/lume-preferences.png" alt="Lume 偏好设置与 10 套代码主题" />
       <br />
       <sub><strong>偏好设置与代码主题</strong> — 苹果风格分组卡片、10 套深浅配对色板与实时预览</sub>
     </td>

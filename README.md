@@ -40,9 +40,9 @@
 <br />
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lume-dark.jpg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/lume-light.jpg" />
-  <img src="docs/assets/lume-light.jpg" alt="Lume workspace preview" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lume-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/lume-light.png" />
+  <img src="docs/assets/lume-light.png" alt="Lume workspace preview" width="100%" />
 </picture>
 
 <sub><i>Automatically adapts to your GitHub theme. Local-first, account-free, and plain files on disk.</i></sub>
@@ -105,24 +105,24 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-light.jpg" alt="Lume Light Theme with Liquid Glass" />
+      <img src="docs/assets/lume-light.png" alt="Lume Light Theme with Liquid Glass" />
       <br />
       <sub><strong>Light · Liquid Glass</strong> — Clean paper canvas, frosted floating sidebar &amp; live outline</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-dark.jpg" alt="Lume Dark Theme with Liquid Glass" />
+      <img src="docs/assets/lume-dark.png" alt="Lume Dark Theme with Liquid Glass" />
       <br />
       <sub><strong>Dark · Liquid Glass</strong> — Low-glare neutral dark canvas with translucent floating panels</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-code.jpg" alt="Lume Code Editor Mode" />
+      <img src="docs/assets/lume-code.png" alt="Lume Code Editor Mode" />
       <br />
       <sub><strong>Code Editor Mode</strong> — 13-token semantic highlighting, folding, line numbers &amp; live statistics</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-preferences.jpg" alt="Lume Preferences and 10 Paired Code Themes" />
+      <img src="docs/assets/lume-preferences.png" alt="Lume Preferences and 10 Paired Code Themes" />
       <br />
       <sub><strong>Preferences &amp; Code Themes</strong> — Grouped settings with 10 paired palettes &amp; live syntax preview</sub>
     </td>
