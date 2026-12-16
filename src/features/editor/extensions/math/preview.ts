@@ -1,5 +1,6 @@
 import markdownItKatex from '@vscode/markdown-it-katex'
 import katex from 'katex'
+import 'katex/dist/katex.min.css'
 import type MarkdownIt from 'markdown-it'
 import { markdownPreferences } from '@/app/preferences/useMarkdownPreference'
 

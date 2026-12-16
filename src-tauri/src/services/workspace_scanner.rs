@@ -19,7 +19,7 @@ pub struct WorkspaceEntry {
     pub children: Vec<WorkspaceEntry>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct WorkspaceFileStamp {
     pub modified_millis: u128,
     pub size: u64,

@@ -19,6 +19,53 @@ import { codeLanguages } from '../../source/languages'
 let highlightSequence = 0
 const highlightRevisions = new WeakMap<HTMLElement, number>()
 
+interface LazyCodeMirrorInternal {
+  initializeCodeMirror: () => void
+  cancelTeardown: () => void
+}
+
+interface CodeBlockObserverBucket {
+  observer: IntersectionObserver
+  callbacks: WeakMap<Element, () => void>
+}
+
+const codeBlockObservers = new WeakMap<Element, CodeBlockObserverBucket>()
+let viewportCodeBlockObserver: CodeBlockObserverBucket | undefined
+
+function getCodeBlockObserver(scrollRoot: Element | null): CodeBlockObserverBucket | null {
+  if (typeof IntersectionObserver === 'undefined') return null
+  if (scrollRoot) {
+    let bucket = codeBlockObservers.get(scrollRoot)
+    if (!bucket) {
+      const callbacks = new WeakMap<Element, () => void>()
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) callbacks.get(entry.target)?.()
+          }
+        },
+        { root: scrollRoot, rootMargin: '400px 0px' },
+      )
+      bucket = { observer, callbacks }
+      codeBlockObservers.set(scrollRoot, bucket)
+    }
+    return bucket
+  }
+  if (!viewportCodeBlockObserver) {
+    const callbacks = new WeakMap<Element, () => void>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) callbacks.get(entry.target)?.()
+        }
+      },
+      { rootMargin: '400px 0px' },
+    )
+    viewportCodeBlockObserver = { observer, callbacks }
+  }
+  return viewportCodeBlockObserver
+}
+
 const createEagerCodeBlockView = (onViewUpdate?: (view: EditorView) => void) =>
   $view(codeBlockSchema.node, (ctx) => {
     const config = ctx.get(codeBlockConfig.key)
@@ -60,11 +107,35 @@ const createEagerCodeBlockView = (onViewUpdate?: (view: EditorView) => void) =>
         ],
       })
 
-      // 官方 NodeView 默认等待视口观察；嵌套滚动容器中可能无法及时触发，主动初始化避免长期显示纯文本占位符。
-      queueMicrotask(() => {
-        const eagerBlock = block as unknown as { initializeCodeMirror: () => void }
-        eagerBlock.initializeCodeMirror()
-      })
+      const lazyBlock = block as unknown as LazyCodeMirrorInternal
+      let destroyed = false
+      const ensureInitialized = () => {
+        if (destroyed) return
+        lazyBlock.cancelTeardown()
+        lazyBlock.initializeCodeMirror()
+      }
+
+      // 绑定到编辑器实际滚动容器并预留 400px 缓冲区：视口附近即时初始化，离屏代码块按需延后。
+      const scrollRoot = view.dom.closest('.lume-wysiwyg-pane')
+      const bucket = getCodeBlockObserver(scrollRoot)
+      if (bucket) {
+        bucket.callbacks.set(block.dom, ensureInitialized)
+        bucket.observer.observe(block.dom)
+      } else {
+        queueMicrotask(ensureInitialized)
+      }
+      block.dom.addEventListener('pointerdown', ensureInitialized, { capture: true })
+      block.dom.addEventListener('focusin', ensureInitialized, { capture: true })
+
+      const originalDestroy = block.destroy.bind(block)
+      block.destroy = () => {
+        destroyed = true
+        bucket?.observer.unobserve(block.dom)
+        bucket?.callbacks.delete(block.dom)
+        block.dom.removeEventListener('pointerdown', ensureInitialized, { capture: true })
+        block.dom.removeEventListener('focusin', ensureInitialized, { capture: true })
+        originalDestroy()
+      }
       return block
     }
   })

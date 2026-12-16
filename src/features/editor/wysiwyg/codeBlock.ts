@@ -1,8 +1,37 @@
+import type { Node } from '@milkdown/kit/prose/model'
 import type { EditorState } from '@milkdown/kit/prose/state'
-import { Plugin, TextSelection } from '@milkdown/kit/prose/state'
+import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state'
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import { $prose } from '@milkdown/kit/utils'
 import { closeHistory } from '@milkdown/kit/prose/history'
+import { diffTopLevelRanges } from './docDiff'
+
+const codeBlockInteractionKey = new PluginKey<DecorationSet>('lumeCodeBlockInteraction')
+const fenceSourcePattern = /^```[^\s`]*\s*$/
+
+function collectCodeFenceDecorations(doc: Node, from: number, to: number) {
+  const decorations: Decoration[] = []
+  if (from >= to) return decorations
+  // 仅扫描变更范围内的顶层段落，与下方回车转换的围栏规则保持一致。
+  doc.nodesBetween(from, to, (node, pos, parent) => {
+    if (parent !== doc) return false
+    if (
+      node.type.name === 'paragraph' &&
+      node.childCount === 1 &&
+      node.firstChild?.isText &&
+      !node.firstChild.marks.length &&
+      fenceSourcePattern.test(node.textContent)
+    ) {
+      decorations.push(
+        Decoration.inline(pos + 1, pos + 1 + node.content.size, {
+          class: 'lume-code-fence-source',
+        }),
+      )
+    }
+    return false
+  })
+  return decorations
+}
 
 function convertOpeningFenceToCodeBlock(state: EditorState) {
   const { $from, empty } = state.selection
@@ -89,6 +118,26 @@ function convertEmptyCodeBlockToParagraph(state: EditorState) {
 }
 
 export const codeBlockInteractionPlugin = $prose(() => new Plugin({
+  key: codeBlockInteractionKey,
+  state: {
+    init(_, state) {
+      return DecorationSet.create(
+        state.doc,
+        collectCodeFenceDecorations(state.doc, 0, state.doc.content.size),
+      )
+    },
+    apply(tr, decorations, oldState, newState) {
+      if (!tr.docChanged) return decorations
+      const diff = diffTopLevelRanges(oldState.doc, newState.doc)
+      if (!diff) return decorations
+      let next = decorations.map(tr.mapping, newState.doc)
+      const stale = next.find(diff.newFrom, diff.newTo)
+      if (stale.length) next = next.remove(stale)
+      const added = collectCodeFenceDecorations(newState.doc, diff.newFrom, diff.newTo)
+      if (added.length) next = next.add(newState.doc, added)
+      return next
+    },
+  },
   appendTransaction(_transactions, _oldState, newState) {
     if (newState.doc.lastChild?.type.name !== 'code_block') return null
 
@@ -107,16 +156,7 @@ export const codeBlockInteractionPlugin = $prose(() => new Plugin({
       },
     },
     decorations(state) {
-      const decorations: Decoration[] = []
-      // Match the fence syntax accepted by the paragraph conversion below.
-      state.doc.forEach((node, pos) => {
-        if (node.type.name !== 'paragraph' || !/^```[^\s`]*\s*$/.test(node.textContent)) return
-        if (node.childCount !== 1 || !node.firstChild?.isText || node.firstChild.marks.length) return
-        decorations.push(Decoration.inline(pos + 1, pos + 1 + node.content.size, {
-          class: 'lume-code-fence-source',
-        }))
-      })
-      return DecorationSet.create(state.doc, decorations)
+      return codeBlockInteractionKey.getState(state) ?? DecorationSet.empty
     },
     handleKeyDown(view, event) {
       if (

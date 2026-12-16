@@ -32,7 +32,9 @@ function renderFormula(target: HTMLElement, value: string, displayMode: boolean)
   // 源码占位同时标识本次渲染。切入编辑、关闭公式或再次输入后，旧请求不能覆盖新 DOM。
   const source = document.createTextNode(value)
   target.replaceChildren(source)
-  loading ??= import('katex').then((module) => (katex = module.default))
+  loading ??= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(
+    ([module]) => (katex = module.default),
+  )
   void loading
     .then((renderer) => {
       if (source.parentNode === target) renderer.render(value, target, options)

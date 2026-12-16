@@ -67,17 +67,25 @@ const panelWidth = computed(() =>
   Math.max(200, Math.min(manualWidth.value ?? measuredWidth.value, maxWidth.value)),
 )
 
+let measureFrame: number | null = null
+
 const measureSidebarWidth = () => {
+  measureFrame = null
+  if (manualWidth.value !== null) return
   const rows = sidebarRef.value?.querySelectorAll<HTMLElement>(
     '.lume-sidebar__file, .lume-sidebar__editor-open, .lume-sidebar__workspace-root',
   )
+  if (!rows?.length) {
+    measuredWidth.value = 228
+    return
+  }
+  const range = document.createRange()
   let width = 228
-  rows?.forEach((row) => {
+  for (const row of rows) {
     const style = getComputedStyle(row)
     let contentWidth = 0
     for (const child of row.children) {
       if (child.tagName === 'SPAN') {
-        const range = document.createRange()
         range.selectNodeContents(child)
         contentWidth += range.getBoundingClientRect().width
       } else contentWidth += child.getBoundingClientRect().width
@@ -91,8 +99,18 @@ const measureSidebarWidth = () => {
         (Number.parseFloat(style.columnGap) || 0) * Math.max(0, row.children.length - 1) +
         36,
     )
-  })
+    if (width >= 320) {
+      width = 320
+      break
+    }
+  }
+  range.detach()
   measuredWidth.value = Math.min(320, Math.ceil(width))
+}
+
+const scheduleMeasureSidebarWidth = () => {
+  if (manualWidth.value !== null || measureFrame !== null) return
+  measureFrame = requestAnimationFrame(measureSidebarWidth)
 }
 
 const handleViewportResize = () => {
@@ -238,22 +256,31 @@ watch(
     interfaceFont,
     interfaceFontSize,
   ],
-  measureSidebarWidth,
+  scheduleMeasureSidebarWidth,
+  { flush: 'post' },
+)
+watch(
+  manualWidth,
+  (value) => {
+    if (value === null) scheduleMeasureSidebarWidth()
+  },
   { flush: 'post' },
 )
 
 onMounted(() => {
   measureSidebarWidth()
   window.addEventListener('resize', handleViewportResize)
-  document.fonts.addEventListener('loadingdone', measureSidebarWidth)
-  void document.fonts.ready.then(measureSidebarWidth)
+  document.fonts.addEventListener('loadingdone', scheduleMeasureSidebarWidth)
+  void document.fonts.ready.then(scheduleMeasureSidebarWidth)
   window.addEventListener('pointerdown', closeContextMenu)
   window.addEventListener('blur', closeContextMenu)
 })
 
 onBeforeUnmount(() => {
+  if (measureFrame !== null) cancelAnimationFrame(measureFrame)
+  measureFrame = null
   window.removeEventListener('resize', handleViewportResize)
-  document.fonts.removeEventListener('loadingdone', measureSidebarWidth)
+  document.fonts.removeEventListener('loadingdone', scheduleMeasureSidebarWidth)
   window.removeEventListener('pointerdown', closeContextMenu)
   window.removeEventListener('blur', closeContextMenu)
 })

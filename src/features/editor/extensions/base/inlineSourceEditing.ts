@@ -10,9 +10,10 @@ import {
 } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { $nodeSchema, $prose } from '@milkdown/kit/utils'
+import { countNodeType, updateNodeTypeCount } from '../../wysiwyg/docDiff'
 import { replaceLinkPresentation } from './linkEditing'
 
-const editingKey = new PluginKey('lumeInlineSourceEditing')
+const editingKey = new PluginKey<number>('lumeInlineSourceEditing')
 const markNames = new Set([
   'emphasis',
   'strong',
@@ -149,6 +150,15 @@ export const inlineSourceEditingPlugin = $prose((ctx) => {
         )
   return new Plugin({
     key: editingKey,
+    state: {
+      init(_, state) {
+        return countNodeType(state.doc, 'inline_source')
+      },
+      apply(tr, prev, oldState, newState) {
+        if (!tr.docChanged) return prev
+        return updateNodeTypeCount(oldState.doc, newState.doc, prev, 'inline_source')
+      },
+    },
     view(view) {
       editorView = view
       return {
@@ -248,7 +258,8 @@ export const inlineSourceEditingPlugin = $prose((ctx) => {
           return false
         },
         blur(view) {
-          if (view.editable) view.dispatch(view.state.tr.setMeta(editingKey, 'blur'))
+          if (view.editable && (editingKey.getState(view.state) ?? 0) > 0)
+            view.dispatch(view.state.tr.setMeta(editingKey, 'blur'))
           return false
         },
         keydown(view, event) {
@@ -358,12 +369,14 @@ export const inlineSourceEditingPlugin = $prose((ctx) => {
       }
       if (!blur && !transactions.some((tr) => tr.selectionSet || tr.docChanged)) return null
       const sources: { node: Node; pos: number }[] = []
-      state.doc.descendants((node, pos) => {
-        if (node.type.name !== 'inline_source') return
-        if (blur || !(state.selection.from > pos && state.selection.to < pos + node.nodeSize))
-          sources.push({ node, pos })
-        return false
-      })
+      if ((editingKey.getState(state) ?? 0) > 0) {
+        state.doc.descendants((node, pos) => {
+          if (node.type.name !== 'inline_source') return
+          if (blur || !(state.selection.from > pos && state.selection.to < pos + node.nodeSize))
+            sources.push({ node, pos })
+          return false
+        })
+      }
       const tr = state.tr
       let edited = false
       for (const { node, pos } of sources.reverse()) {

@@ -1,8 +1,11 @@
-import { Fragment, type Node } from '@milkdown/kit/prose/model'
+import { Fragment, type Node, type Schema } from '@milkdown/kit/prose/model'
 import { closeHistory } from '@milkdown/kit/prose/history'
-import { Plugin, TextSelection, type Command } from '@milkdown/kit/prose/state'
+import { Plugin, PluginKey, TextSelection, type Command } from '@milkdown/kit/prose/state'
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import { $prose } from '@milkdown/kit/utils'
+import { diffTopLevelRanges } from '../../wysiwyg/docDiff'
+
+const headingInputKey = new PluginKey<DecorationSet>('lumeHeadingInput')
 
 const getHeadingSource = (node: Node) => {
   if (node.type.name !== 'paragraph') return null
@@ -12,6 +15,21 @@ const getHeadingSource = (node: Node) => {
   return match
     ? { level: match[2].length, indent: match[1].length, prefixLength: match[0].length }
     : null
+}
+
+function collectHeadingDecorations(doc: Node, schema: Schema, from: number, to: number) {
+  const decorations: Decoration[] = []
+  if (from >= to) return decorations
+  doc.nodesBetween(from, to, (node, pos, parent, index) => {
+    if (node.type.name === 'table' || node.type.name === 'code_block') return false
+    const source = getHeadingSource(node)
+    if (!source || !parent?.canReplaceWith(index, index + 1, schema.nodes.heading)) return
+    const start = pos + 1 + source.indent
+    decorations.push(
+      Decoration.inline(start, start + source.level, { class: 'lume-heading-source-marker' }),
+    )
+  })
+  return decorations
 }
 
 export const confirmHeading: Command = (state, dispatch) => {
@@ -45,20 +63,34 @@ export const confirmHeading: Command = (state, dispatch) => {
 export const headingInputPlugin = $prose(
   () =>
     new Plugin({
+      key: headingInputKey,
+      state: {
+        init(_, state) {
+          return DecorationSet.create(
+            state.doc,
+            collectHeadingDecorations(state.doc, state.schema, 0, state.doc.content.size),
+          )
+        },
+        apply(tr, decorations, oldState, newState) {
+          if (!tr.docChanged) return decorations
+          const diff = diffTopLevelRanges(oldState.doc, newState.doc)
+          if (!diff) return decorations
+          let next = decorations.map(tr.mapping, newState.doc)
+          const stale = next.find(diff.newFrom, diff.newTo)
+          if (stale.length) next = next.remove(stale)
+          const added = collectHeadingDecorations(
+            newState.doc,
+            newState.schema,
+            diff.newFrom,
+            diff.newTo,
+          )
+          if (added.length) next = next.add(newState.doc, added)
+          return next
+        },
+      },
       props: {
         decorations(state) {
-          const decorations: Decoration[] = []
-          state.doc.descendants((node, pos, parent, index) => {
-            if (['table', 'code_block'].includes(node.type.name)) return false
-            const source = getHeadingSource(node)
-            if (!source || !parent?.canReplaceWith(index, index + 1, state.schema.nodes.heading))
-              return
-            const from = pos + 1 + source.indent
-            decorations.push(
-              Decoration.inline(from, from + source.level, { class: 'lume-heading-source-marker' }),
-            )
-          })
-          return DecorationSet.create(state.doc, decorations)
+          return headingInputKey.getState(state) ?? DecorationSet.empty
         },
         handleDOMEvents: {
           keydown(view, event) {

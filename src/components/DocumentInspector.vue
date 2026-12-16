@@ -17,10 +17,12 @@ interface OutlineNode {
 }
 
 const { activeDocument, stats } = useDocument()
-const { outlineItems, navigateToHeading } = useDocumentOutline()
 const { interfaceFont, interfaceFontSize, outlineFontSize } = useInterfacePreference()
 const inspectorRef = ref<HTMLElement | null>(null)
 const { inspectorPanel: activePanel, inspectorWidth: manualWidth } = useLayoutPreference()
+const { outlineItems, navigateToHeading } = useDocumentOutline(
+  computed(() => activePanel.value === 'outline'),
+)
 const selectedHeading = ref<number | null>(null)
 const viewportWidth = ref(window.innerWidth)
 const measuredWidth = ref(220)
@@ -70,7 +72,11 @@ const outlineRows = computed(() => {
   return rows
 })
 
+let measureFrame: number | null = null
+
 const measureOutlineWidth = () => {
+  measureFrame = null
+  if (manualWidth.value !== null || activePanel.value !== 'outline') return
   const context = measureContext
   const headings = inspectorRef.value?.querySelectorAll<HTMLButtonElement>(
     '.lume-document-inspector__heading',
@@ -80,11 +86,27 @@ const measureOutlineWidth = () => {
   const outlineStyle = getComputedStyle(headings[0].parentElement!)
   const outlinePadding =
     Number.parseFloat(outlineStyle.paddingLeft) + Number.parseFloat(outlineStyle.paddingRight)
+  // 按层级与是否根标题缓存样式，避免为每个标题重复触发 getComputedStyle。
+  const fontByRoot = new Map<boolean, string>()
+  const paddingByDepth = new Map<string, number>()
   let width = 220
-  headings.forEach((heading) => {
-    const style = getComputedStyle(heading)
-    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-    const padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
+  for (const heading of headings) {
+    const isRoot = heading.classList.contains('lume-document-inspector__heading--root')
+    const depthKey = heading.style.getPropertyValue('--outline-depth')
+    let font = fontByRoot.get(isRoot)
+    let padding = paddingByDepth.get(depthKey)
+    if (font === undefined || padding === undefined) {
+      const style = getComputedStyle(heading)
+      if (font === undefined) {
+        font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+        fontByRoot.set(isRoot, font)
+      }
+      if (padding === undefined) {
+        padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
+        paddingByDepth.set(depthKey, padding)
+      }
+    }
+    context.font = font
     width = Math.max(
       width,
       Math.ceil(
@@ -94,8 +116,17 @@ const measureOutlineWidth = () => {
           16,
       ),
     )
-  })
+    if (width >= 320) {
+      width = 320
+      break
+    }
+  }
   measuredWidth.value = Math.min(320, width)
+}
+
+const scheduleMeasureOutlineWidth = () => {
+  if (manualWidth.value !== null || activePanel.value !== 'outline' || measureFrame !== null) return
+  measureFrame = requestAnimationFrame(measureOutlineWidth)
 }
 
 const updateViewportWidth = () => {
@@ -145,7 +176,14 @@ const handleHeadingClick = async (index: number) => {
 
 watch(
   [outlineRows, interfaceFont, interfaceFontSize, outlineFontSize, activePanel],
-  measureOutlineWidth,
+  scheduleMeasureOutlineWidth,
+  { flush: 'post' },
+)
+watch(
+  manualWidth,
+  (value) => {
+    if (value === null) scheduleMeasureOutlineWidth()
+  },
   { flush: 'post' },
 )
 watch(
@@ -163,13 +201,15 @@ onMounted(() => {
   measureContext = document.createElement('canvas').getContext('2d')
   measureOutlineWidth()
   window.addEventListener('resize', updateViewportWidth)
-  document.fonts.addEventListener('loadingdone', measureOutlineWidth)
-  void document.fonts.ready.then(measureOutlineWidth)
+  document.fonts.addEventListener('loadingdone', scheduleMeasureOutlineWidth)
+  void document.fonts.ready.then(scheduleMeasureOutlineWidth)
 })
 onBeforeUnmount(() => {
+  if (measureFrame !== null) cancelAnimationFrame(measureFrame)
+  measureFrame = null
   measureContext = null
   window.removeEventListener('resize', updateViewportWidth)
-  document.fonts.removeEventListener('loadingdone', measureOutlineWidth)
+  document.fonts.removeEventListener('loadingdone', scheduleMeasureOutlineWidth)
 })
 </script>
 

@@ -5,6 +5,7 @@ import type { EditorView } from '@milkdown/kit/prose/view'
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import { $prose } from '@milkdown/kit/utils'
 import { isHistoryTransaction } from '@milkdown/kit/prose/history'
+import { countNodeType, diffTopLevelRanges } from '../../wysiwyg/docDiff'
 import { parseHtmlTag } from './remark'
 import { prepareHtmlParagraphBreak } from './paragraphBreak'
 import {
@@ -13,6 +14,43 @@ import {
   htmlEditingKey,
   type HtmlSourceEntry,
 } from './sourceEditing'
+
+interface HtmlSourceCache {
+  sourceCount: number
+  decorations: DecorationSet
+}
+
+const htmlSourceCache = new WeakMap<Node, HtmlSourceCache>()
+
+function collectHtmlSourceDecorations(doc: Node, from: number, to: number) {
+  const decorations: Decoration[] = []
+  let sourceCount = 0
+  if (from >= to) return { sourceCount, decorations }
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (node.type.name !== 'html_source') return
+    sourceCount += 1
+    for (const match of node.textContent.matchAll(/<!--[^]*?-->|<\/?[a-z][^<>]*>/gi)) {
+      const start = pos + 1 + match.index
+      decorations.push(
+        Decoration.inline(start, start + match[0].length, { class: 'lume-html-syntax' }),
+      )
+    }
+    return false
+  })
+  return { sourceCount, decorations }
+}
+
+function getHtmlSourceCache(doc: Node): HtmlSourceCache {
+  const cached = htmlSourceCache.get(doc)
+  if (cached) return cached
+  const { sourceCount, decorations } = collectHtmlSourceDecorations(doc, 0, doc.content.size)
+  const entry: HtmlSourceCache = {
+    sourceCount,
+    decorations: decorations.length ? DecorationSet.create(doc, decorations) : DecorationSet.empty,
+  }
+  htmlSourceCache.set(doc, entry)
+  return entry
+}
 
 export const openHtmlSource = (
   view: EditorView,
@@ -64,8 +102,40 @@ export const htmlInteraction = $prose((ctx) => {
   return new Plugin<HtmlSourceEntry | null>({
     key: htmlEditingKey,
     state: {
-      init: () => null,
-      apply(tr, entry, previous) {
+      init(_, state) {
+        getHtmlSourceCache(state.doc)
+        return null
+      },
+      apply(tr, entry, previous, state) {
+        if (tr.docChanged) {
+          const prevCache = htmlSourceCache.get(previous.doc)
+          const diff = prevCache ? diffTopLevelRanges(previous.doc, state.doc) : null
+          if (prevCache && diff) {
+            const removed = countNodeType(previous.doc, 'html_source', diff.oldFrom, diff.oldTo)
+            const { sourceCount: added, decorations: fresh } = collectHtmlSourceDecorations(
+              state.doc,
+              diff.newFrom,
+              diff.newTo,
+            )
+            const sourceCount = Math.max(0, prevCache.sourceCount - removed + added)
+            if (sourceCount === 0) {
+              htmlSourceCache.set(
+                state.doc,
+                prevCache.sourceCount === 0 && prevCache.decorations === DecorationSet.empty
+                  ? prevCache
+                  : { sourceCount: 0, decorations: DecorationSet.empty },
+              )
+            } else {
+              let decorations = prevCache.decorations.map(tr.mapping, state.doc)
+              const stale = decorations.find(diff.newFrom, diff.newTo)
+              if (stale.length) decorations = decorations.remove(stale)
+              if (fresh.length) decorations = decorations.add(state.doc, fresh)
+              htmlSourceCache.set(state.doc, { sourceCount, decorations })
+            }
+          } else if (prevCache) {
+            htmlSourceCache.set(state.doc, prevCache)
+          }
+        }
         const selection = tr.selection
         if (
           !(selection instanceof NodeSelection) ||
@@ -116,18 +186,7 @@ export const htmlInteraction = $prose((ctx) => {
         return true
       },
       decorations(state) {
-        const decorations: Decoration[] = []
-        state.doc.descendants((node, pos) => {
-          if (node.type.name !== 'html_source') return
-          for (const match of node.textContent.matchAll(/<!--[^]*?-->|<\/?[a-z][^<>]*>/gi)) {
-            const from = pos + 1 + match.index
-            decorations.push(
-              Decoration.inline(from, from + match[0].length, { class: 'lume-html-syntax' }),
-            )
-          }
-          return false
-        })
-        return DecorationSet.create(state.doc, decorations)
+        return getHtmlSourceCache(state.doc).decorations
       },
       handleDOMEvents: {
         keydown(view, event) {
@@ -177,7 +236,7 @@ export const htmlInteraction = $prose((ctx) => {
           return true
         },
         blur(view) {
-          if (!view.editable) return false
+          if (!view.editable || getHtmlSourceCache(view.state.doc).sourceCount === 0) return false
           const sources: { pos: number; node: Node }[] = []
           view.state.doc.descendants((node, pos) => {
             if (node.type.name === 'html_source') sources.push({ node, pos })
@@ -227,14 +286,16 @@ export const htmlInteraction = $prose((ctx) => {
       if (editorView?.composing || !transactions.some((tr) => tr.selectionSet)) return null
       const tr = state.tr
       const sources: { pos: number; node: Node }[] = []
-      state.doc.descendants((node, pos) => {
-        if (
-          node.type.name === 'html_source' &&
-          (!(state.selection.from > pos && state.selection.to < pos + node.nodeSize) ||
-            transactions.some((transaction) => transaction.getMeta(htmlEditingKey)?.close === pos))
-        )
-          sources.push({ node, pos })
-      })
+      if (getHtmlSourceCache(state.doc).sourceCount > 0) {
+        state.doc.descendants((node, pos) => {
+          if (
+            node.type.name === 'html_source' &&
+            (!(state.selection.from > pos && state.selection.to < pos + node.nodeSize) ||
+              transactions.some((transaction) => transaction.getMeta(htmlEditingKey)?.close === pos))
+          )
+            sources.push({ node, pos })
+        })
+      }
       let edited = false
       for (const { node, pos } of sources.reverse()) {
         const content = parseSource(node.textContent)

@@ -6,6 +6,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from '@milkdown/ki
 import { Mapping } from '@milkdown/kit/prose/transform'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { $inputRule, $prose } from '@milkdown/kit/utils'
+import { diffTopLevelRanges, hasNodeType } from '../../wysiwyg/docDiff'
 import { getFootnoteDefinitions, normalizeFootnoteLabel } from './references'
 
 interface TextRange {
@@ -17,7 +18,8 @@ interface FootnoteReferenceRange extends TextRange {
   label: string
 }
 
-const footnoteInputKey = new PluginKey('lumeFootnoteInput')
+const footnoteInputKey = new PluginKey<Set<string>>('lumeFootnoteInput')
+const emptyLabels = new Set<string>()
 
 const isEscaped = (source: string, index: number) => {
   let escapes = 0
@@ -135,6 +137,22 @@ export const footnoteInputPlugin = $prose(() => {
   let compositionTimer: ReturnType<typeof setTimeout> | undefined
   return new Plugin({
     key: footnoteInputKey,
+    state: {
+      init(_, state) {
+        return new Set(getFootnoteDefinitions(state.doc).keys())
+      },
+      apply(tr, prev, oldState, newState) {
+        if (!tr.docChanged) return prev
+        const diff = diffTopLevelRanges(oldState.doc, newState.doc)
+        if (!diff) return prev
+        if (
+          !hasNodeType(oldState.doc, 'footnote_definition', diff.oldFrom, diff.oldTo) &&
+          !hasNodeType(newState.doc, 'footnote_definition', diff.newFrom, diff.newTo)
+        )
+          return prev
+        return new Set(getFootnoteDefinitions(newState.doc).keys())
+      },
+    },
     view(view) {
       editorView = view
       return {
@@ -167,9 +185,13 @@ export const footnoteInputPlugin = $prose(() => {
         return typeof value === 'number' && value >= 0
       })
       if (!transactions.some((tr) => tr.docChanged) && !compositionEnd) return null
-      const previous = getFootnoteDefinitions(oldState.doc)
-      const defined = new Set(getFootnoteDefinitions(state.doc).keys())
-      const added = new Set([...defined].filter((label) => !previous.has(label)))
+      const previous = footnoteInputKey.getState(oldState) ?? emptyLabels
+      const defined = footnoteInputKey.getState(state) ?? emptyLabels
+      if (previous === defined && defined.size === 0) return null
+      const added =
+        previous === defined
+          ? emptyLabels
+          : new Set([...defined].filter((label) => !previous.has(label)))
 
       const mapping = new Mapping()
       transactions.forEach((tr) => mapping.appendMapping(tr.mapping))

@@ -12,9 +12,30 @@ export interface SearchMatch {
 interface SearchPluginState {
   activeIndex: number
   matches: SearchMatch[]
+  decorations: DecorationSet
+}
+
+interface SearchPluginMeta {
+  activeIndex: number
+  matches: SearchMatch[]
 }
 
 const searchPluginKey = new PluginKey<SearchPluginState>('lume-current-document-search')
+
+function buildSearchDecorations(doc: ProseNode, matches: SearchMatch[], activeIndex: number) {
+  if (!matches.length) return DecorationSet.empty
+  return DecorationSet.create(
+    doc,
+    matches.map((match, index) =>
+      Decoration.inline(match.from, match.to, {
+        class:
+          index === activeIndex
+            ? 'lume-search-match lume-search-match--active'
+            : 'lume-search-match',
+      }),
+    ),
+  )
+}
 
 export function findTextMatches(doc: ProseNode, query: string): SearchMatch[] {
   const needle = query.trim().toLocaleLowerCase()
@@ -44,29 +65,31 @@ export function updateSearchHighlight(
 export const searchHighlightPlugin = $prose(() => new Plugin<SearchPluginState>({
   key: searchPluginKey,
   state: {
-    init: () => ({ matches: [], activeIndex: -1 }),
-    apply(tr, value) {
-      const next = tr.getMeta(searchPluginKey) as SearchPluginState | undefined
-      if (next) return next
+    init: () => ({ matches: [], activeIndex: -1, decorations: DecorationSet.empty }),
+    apply(tr, value, _oldState, newState) {
+      const next = tr.getMeta(searchPluginKey) as SearchPluginMeta | undefined
+      if (next) {
+        return {
+          matches: next.matches,
+          activeIndex: next.activeIndex,
+          decorations: buildSearchDecorations(newState.doc, next.matches, next.activeIndex),
+        }
+      }
       if (!tr.docChanged || value.matches.length === 0) return value
       const matches = value.matches
         .map((match) => ({ from: tr.mapping.map(match.from), to: tr.mapping.map(match.to) }))
         .filter((match) => match.from < match.to)
+      const activeIndex = matches[value.activeIndex] ? value.activeIndex : matches.length > 0 ? 0 : -1
       return {
         matches,
-        activeIndex: matches[value.activeIndex] ? value.activeIndex : matches.length > 0 ? 0 : -1,
+        activeIndex,
+        decorations: buildSearchDecorations(newState.doc, matches, activeIndex),
       }
     },
   },
   props: {
     decorations(state) {
-      const pluginState = searchPluginKey.getState(state)
-      if (!pluginState?.matches.length) return DecorationSet.empty
-      return DecorationSet.create(state.doc, pluginState.matches.map((match, index) => Decoration.inline(
-        match.from,
-        match.to,
-        { class: index === pluginState.activeIndex ? 'lume-search-match lume-search-match--active' : 'lume-search-match' },
-      )))
+      return searchPluginKey.getState(state)?.decorations ?? DecorationSet.empty
     },
   },
 }))

@@ -673,15 +673,19 @@ onBeforeUnmount(() => {
 .lume-tabs__tab--dragging:hover {
   z-index: 1;
   background: var(--lume-glass-reflection), var(--lume-glass-surface);
-  backdrop-filter: var(--lume-glass-filter, blur(8px)) blur(var(--lume-glass-control-blur, 0.4px));
-  -webkit-backdrop-filter: var(--lume-glass-filter, blur(8px))
-    blur(var(--lume-glass-control-blur, 0.4px));
   box-shadow:
     inset 0 0 0 1px var(--lume-glass-highlight),
     inset 0 1px 0 var(--lume-glass-rim),
     inset 0 -1px 1px var(--lume-glass-depth),
     0 2px 5px var(--lume-glass-shadow);
   color: var(--lume-text-primary);
+}
+
+.lume-tabs__tab--dragging,
+.lume-tabs__tab--dragging:hover {
+  backdrop-filter: var(--lume-glass-filter, blur(8px)) blur(var(--lume-glass-control-blur, 0.4px));
+  -webkit-backdrop-filter: var(--lume-glass-filter, blur(8px))
+    blur(var(--lume-glass-control-blur, 0.4px));
 }
 
 .lume-tabs__tab--active .lume-tabs__file-icon {

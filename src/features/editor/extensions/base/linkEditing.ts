@@ -6,10 +6,38 @@ import { ReplaceAroundStep } from '@milkdown/kit/prose/transform'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import { $nodeSchema, $prose } from '@milkdown/kit/utils'
+import { countNodeType, diffTopLevelRanges } from '../../wysiwyg/docDiff'
 import { findLinkAt } from '../../wysiwyg/selectionContext'
 import { getLinkDefinitionSource } from './referenceLinks'
 
-const linkEditingKey = new PluginKey('lumeLinkEditing')
+interface LinkEditingState {
+  sourceCount: number
+  decorations: DecorationSet
+}
+
+const linkEditingKey = new PluginKey<LinkEditingState>('lumeLinkEditing')
+
+function collectLinkSourceDecorations(
+  doc: Node,
+  from: number,
+  to: number,
+  parse: (source: string) => Node,
+) {
+  const decorations: Decoration[] = []
+  let sourceCount = 0
+  if (from >= to) return { sourceCount, decorations }
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (node.type.name !== 'link_source') return
+    sourceCount += 1
+    if (parseLinkSource(node.textContent, parse, node.attrs.definitions)) {
+      decorations.push(
+        Decoration.node(pos, pos + node.nodeSize, { class: 'lume-link-source--valid' }),
+      )
+    }
+    return false
+  })
+  return { sourceCount, decorations }
+}
 
 // 展开和收起保留标签文字的位置映射，避免清掉这些文字已有的撤销记录。
 export const replaceLinkPresentation = (
@@ -180,6 +208,45 @@ export const linkEditingPlugin = $prose((ctx) => {
   }
   return new Plugin({
     key: linkEditingKey,
+    state: {
+      init(_, state) {
+        const { sourceCount, decorations } = collectLinkSourceDecorations(
+          state.doc,
+          0,
+          state.doc.content.size,
+          ctx.get(parserCtx),
+        )
+        return {
+          sourceCount,
+          decorations: decorations.length
+            ? DecorationSet.create(state.doc, decorations)
+            : DecorationSet.empty,
+        }
+      },
+      apply(tr, prev, oldState, newState) {
+        if (!tr.docChanged) return prev
+        const diff = diffTopLevelRanges(oldState.doc, newState.doc)
+        if (!diff) return prev
+        const removed = countNodeType(oldState.doc, 'link_source', diff.oldFrom, diff.oldTo)
+        const { sourceCount: added, decorations: fresh } = collectLinkSourceDecorations(
+          newState.doc,
+          diff.newFrom,
+          diff.newTo,
+          ctx.get(parserCtx),
+        )
+        const sourceCount = Math.max(0, prev.sourceCount - removed + added)
+        if (sourceCount === 0) {
+          return prev.sourceCount === 0 && prev.decorations === DecorationSet.empty
+            ? prev
+            : { sourceCount: 0, decorations: DecorationSet.empty }
+        }
+        let decorations = prev.decorations.map(tr.mapping, newState.doc)
+        const stale = decorations.find(diff.newFrom, diff.newTo)
+        if (stale.length) decorations = decorations.remove(stale)
+        if (fresh.length) decorations = decorations.add(newState.doc, fresh)
+        return { sourceCount, decorations }
+      },
+    },
     view(view) {
       editorView = view
       return {
@@ -190,16 +257,7 @@ export const linkEditingPlugin = $prose((ctx) => {
     },
     props: {
       decorations(state) {
-        const decorations: Decoration[] = []
-        state.doc.descendants((node, pos) => {
-          if (node.type.name !== 'link_source') return
-          if (parseLinkSource(node.textContent, ctx.get(parserCtx), node.attrs.definitions))
-            decorations.push(
-              Decoration.node(pos, pos + node.nodeSize, { class: 'lume-link-source--valid' }),
-            )
-          return false
-        })
-        return DecorationSet.create(state.doc, decorations)
+        return linkEditingKey.getState(state)?.decorations ?? DecorationSet.empty
       },
       handleTextInput(view, _from, _to, text) {
         const { selection } = view.state
@@ -226,7 +284,8 @@ export const linkEditingPlugin = $prose((ctx) => {
       },
       handleDOMEvents: {
         blur(view) {
-          if (view.editable) view.dispatch(view.state.tr.setMeta(linkEditingKey, 'blur'))
+          if (view.editable && (linkEditingKey.getState(view.state)?.sourceCount ?? 0) > 0)
+            view.dispatch(view.state.tr.setMeta(linkEditingKey, 'blur'))
           return false
         },
         keydown(view, event) {
@@ -274,23 +333,23 @@ export const linkEditingPlugin = $prose((ctx) => {
       const tr = state.tr
       let edited = false
       const sources: { from: number; to: number; source: string; original: string }[] = []
-      state.doc.descendants((node, pos) => {
-        if (node.type.name !== 'link_source') return
-        const { from, to } = state.selection
-        if (
-          pos < from &&
-          to < pos + node.nodeSize &&
-          !transactions.some((transaction) => transaction.getMeta(linkEditingKey) === 'blur')
+      if ((linkEditingKey.getState(state)?.sourceCount ?? 0) > 0) {
+        const isBlur = transactions.some(
+          (transaction) => transaction.getMeta(linkEditingKey) === 'blur',
         )
+        state.doc.descendants((node, pos) => {
+          if (node.type.name !== 'link_source') return
+          const { from, to } = state.selection
+          if (pos < from && to < pos + node.nodeSize && !isBlur) return false
+          sources.push({
+            from: pos,
+            to: pos + node.nodeSize,
+            source: node.textContent,
+            original: node.attrs.original,
+          })
           return false
-        sources.push({
-          from: pos,
-          to: pos + node.nodeSize,
-          source: node.textContent,
-          original: node.attrs.original,
         })
-        return false
-      })
+      }
       for (const { from, to, source, original } of sources.reverse()) {
         if (!source) {
           tr.delete(from, to)

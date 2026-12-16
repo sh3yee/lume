@@ -16,6 +16,78 @@ import { sizedImageSchema } from './imageSchema'
 import { createImagePathEditor } from './imagePathEditor'
 import './imagePathEditor.css'
 
+// 所有图片节点共用语言、窗口缩放与父容器 ResizeObserver，避免长图文文档重复注册观察者。
+const languageListeners = new Set<() => void>()
+let stopSharedLanguageWatch: (() => void) | undefined
+
+function subscribeImageLanguage(listener: () => void) {
+  if (!stopSharedLanguageWatch) {
+    stopSharedLanguageWatch = watch(language, () => {
+      for (const refresh of languageListeners) refresh()
+    })
+  }
+  languageListeners.add(listener)
+  return () => {
+    languageListeners.delete(listener)
+    if (languageListeners.size) return
+    stopSharedLanguageWatch?.()
+    stopSharedLanguageWatch = undefined
+  }
+}
+
+const windowResizeListeners = new Set<() => void>()
+const handleSharedWindowResize = () => {
+  for (const listener of windowResizeListeners) listener()
+}
+
+function subscribeImageWindowResize(listener: () => void) {
+  if (!windowResizeListeners.size) {
+    window.addEventListener('resize', handleSharedWindowResize)
+  }
+  windowResizeListeners.add(listener)
+  return () => {
+    windowResizeListeners.delete(listener)
+    if (!windowResizeListeners.size) {
+      window.removeEventListener('resize', handleSharedWindowResize)
+    }
+  }
+}
+
+const parentResizeListeners = new Map<HTMLElement, Set<() => void>>()
+let sharedParentResizeObserver: ResizeObserver | undefined
+
+function observeImageParent(parent: HTMLElement, listener: () => void) {
+  if (typeof ResizeObserver === 'undefined') return () => {}
+  if (!sharedParentResizeObserver) {
+    sharedParentResizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const listeners = parentResizeListeners.get(entry.target as HTMLElement)
+        if (!listeners) continue
+        for (const refresh of listeners) refresh()
+      }
+    })
+  }
+  let listeners = parentResizeListeners.get(parent)
+  if (!listeners) {
+    listeners = new Set()
+    parentResizeListeners.set(parent, listeners)
+    sharedParentResizeObserver.observe(parent)
+  }
+  listeners.add(listener)
+  return () => {
+    const current = parentResizeListeners.get(parent)
+    if (!current) return
+    current.delete(listener)
+    if (current.size) return
+    parentResizeListeners.delete(parent)
+    sharedParentResizeObserver?.unobserve(parent)
+    if (!parentResizeListeners.size) {
+      sharedParentResizeObserver?.disconnect()
+      sharedParentResizeObserver = undefined
+    }
+  }
+}
+
 export function createImageNodeView(options: {
   onSelect: (view: EditorView, selection: NodeSelection) => void
   resolveImageSource: (src: string) => string | Promise<string>
@@ -38,6 +110,7 @@ export function createImageNodeView(options: {
       let resizeCleanup: (() => void) | null = null
       let animationFrame: number | null = null
       let observedParent: HTMLElement | null = null
+      let unobserveParent: (() => void) | null = null
       const pathEditor = createImagePathEditor({
         view,
         getPos,
@@ -50,9 +123,11 @@ export function createImageNodeView(options: {
       dom.contentEditable = 'false'
       preview.className = 'lume-image-resizer__preview'
       imageElement.draggable = false
+      imageElement.loading = 'lazy'
+      imageElement.decoding = 'async'
       resizeHandle.className = 'lume-image-resizer__handle'
       resizeHandle.title = t('拖动调整图片大小')
-      const stopLanguageWatch = watch(language, () => {
+      const stopLanguageWatch = subscribeImageLanguage(() => {
         resizeHandle.title = t('拖动调整图片大小')
       })
       preview.append(imageElement, resizeHandle)
@@ -63,9 +138,9 @@ export function createImageNodeView(options: {
         animationFrame = null
         if (destroyed || preview.hidden) return
         if (dom.parentElement && dom.parentElement !== observedParent) {
-          if (observedParent) resizeObserver.unobserve(observedParent)
+          unobserveParent?.()
           observedParent = dom.parentElement
-          resizeObserver.observe(observedParent)
+          unobserveParent = observeImageParent(observedParent, scheduleZoom)
         }
         const parentWidth = dom.parentElement?.getBoundingClientRect().width ?? 0
         const width = normalizeImageDimension(currentNode.attrs.width)
@@ -94,7 +169,6 @@ export function createImageNodeView(options: {
         if (animationFrame !== null) cancelAnimationFrame(animationFrame)
         animationFrame = requestAnimationFrame(applyZoom)
       }
-      const resizeObserver = new ResizeObserver(scheduleZoom)
 
       const updateImage = (updatedNode: ProseNode, force = false) => {
         if (
@@ -278,7 +352,7 @@ export function createImageNodeView(options: {
         dom.dataset.error = 'true'
       })
       resizeHandle.addEventListener('pointerdown', handleResizeStart)
-      window.addEventListener('resize', scheduleZoom)
+      const stopWindowResize = subscribeImageWindowResize(scheduleZoom)
       view.dom.addEventListener('lume:image-refresh', handleImageRefresh)
       dom.addEventListener('lume-edit-image', handleEditImage)
       updateImage(node)
@@ -318,13 +392,15 @@ export function createImageNodeView(options: {
         },
         destroy() {
           stopLanguageWatch()
+          stopWindowResize()
           destroyed = true
           loadSequence++
           resizeCleanup?.()
           pathEditor.destroy()
-          resizeObserver.disconnect()
+          unobserveParent?.()
+          unobserveParent = null
+          observedParent = null
           if (animationFrame !== null) cancelAnimationFrame(animationFrame)
-          window.removeEventListener('resize', scheduleZoom)
           view.dom.removeEventListener('lume:image-refresh', handleImageRefresh)
           dom.removeEventListener('lume-edit-image', handleEditImage)
           dom.removeEventListener('dblclick', handleDoubleClick)

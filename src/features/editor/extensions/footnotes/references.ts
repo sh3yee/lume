@@ -1,15 +1,20 @@
 import type { Node } from '@milkdown/kit/prose/model'
 
+const footnoteDefinitionsCache = new WeakMap<Node, Map<string, { node: Node; pos: number }>>()
+
 export const normalizeFootnoteLabel = (label: string) =>
   label.trim().replace(/\s+/g, ' ').toLowerCase()
 
 export const getFootnoteDefinitions = (doc: Node) => {
+  const cached = footnoteDefinitionsCache.get(doc)
+  if (cached) return cached
   const definitions = new Map<string, { node: Node; pos: number }>()
   doc.descendants((node, pos) => {
     if (node.type.name !== 'footnote_definition') return
     const label = normalizeFootnoteLabel(String(node.attrs.label))
     if (!definitions.has(label)) definitions.set(label, { node, pos })
   })
+  footnoteDefinitionsCache.set(doc, definitions)
   return definitions
 }
 
@@ -20,13 +25,15 @@ export const findFootnoteReference = (
   const identifier = normalizeFootnoteLabel(label)
   let reference: { node: Node; pos: number } | null = null
   doc.descendants((node, pos) => {
+    if (reference) return false
     if (
-      !reference &&
       node.type.name === 'footnote_reference' &&
       typeof node.attrs.source !== 'string' &&
       normalizeFootnoteLabel(String(node.attrs.label)) === identifier
-    )
+    ) {
       reference = { node, pos }
+      return false
+    }
   })
   return reference
 }

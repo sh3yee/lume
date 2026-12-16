@@ -23,6 +23,7 @@ tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+notify = "7"
 
 # 复用 Tauri 的 WebView2 绑定，在最小化时降低后台内存目标。
 [target.'cfg(windows)'.dependencies]
