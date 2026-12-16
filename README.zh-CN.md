@@ -105,30 +105,29 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-light.jpg" alt="Lume 浅色主题" />
+      <img src="docs/assets/lume-light.jpg" alt="Lume 浅色液态玻璃主题" />
       <br />
-      <sub><strong>浅色主题</strong> — 澄净纸面写作画布、左侧文档树与右侧实时大纲</sub>
+      <sub><strong>浅色 · 液态玻璃</strong> — 澄净纸面画布、悬浮磨砂侧栏与实时大纲浮岛</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-dark.jpg" alt="Lume 深色主题" />
+      <img src="docs/assets/lume-dark.jpg" alt="Lume 深色液态玻璃主题" />
       <br />
-      <sub><strong>深色主题</strong> — 柔和低眩光中性暗色，搭配通透侧栏浮岛</sub>
+      <sub><strong>深色 · 液态玻璃</strong> — 柔和低眩光中性暗色，搭配通透悬浮面板</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/lume-code.jpg" alt="Lume 代码编辑模式" />
+      <br />
+      <sub><strong>代码编辑模式</strong> — 全语义 13 色位高亮、代码折叠、行号与实时文档统计</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/lume-preferences.jpg" alt="Lume 偏好设置与 10 套代码主题" />
+      <br />
+      <sub><strong>偏好设置与代码主题</strong> — 苹果风格分组卡片、10 套深浅配对色板与实时预览</sub>
     </td>
   </tr>
 </table>
-
-<details>
-<summary><strong>查看偏好设置预览</strong></summary>
-
-<br />
-
-<p align="center">
-  <img src="docs/assets/lume-preferences.jpg" alt="Lume 偏好设置" width="90%" />
-</p>
-
-偏好设置采用苹果风格分组卡片布局，清晰划分为「<strong>常规 · 外观 · 排版 · Markdown · 代码编辑 · 图片 · Git · 快捷键 · 关于</strong>」，界面文字、正文排版与代码高亮均支持即时预览。
-
-</details>
 
 <br />
 

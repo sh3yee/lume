@@ -105,30 +105,29 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-light.jpg" alt="Lume Light Theme" />
+      <img src="docs/assets/lume-light.jpg" alt="Lume Light Theme with Liquid Glass" />
       <br />
-      <sub><strong>Light Theme</strong> — Clean paper canvas, sidebar tree, and live outline</sub>
+      <sub><strong>Light · Liquid Glass</strong> — Clean paper canvas, frosted floating sidebar &amp; live outline</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/lume-dark.jpg" alt="Lume Dark Theme" />
+      <img src="docs/assets/lume-dark.jpg" alt="Lume Dark Theme with Liquid Glass" />
       <br />
-      <sub><strong>Dark Theme</strong> — Low-glare neutral dark palette with translucent panels</sub>
+      <sub><strong>Dark · Liquid Glass</strong> — Low-glare neutral dark canvas with translucent floating panels</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/lume-code.jpg" alt="Lume Code Editor Mode" />
+      <br />
+      <sub><strong>Code Editor Mode</strong> — 13-token semantic highlighting, folding, line numbers &amp; live statistics</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/lume-preferences.jpg" alt="Lume Preferences and 10 Paired Code Themes" />
+      <br />
+      <sub><strong>Preferences &amp; Code Themes</strong> — Grouped settings with 10 paired palettes &amp; live syntax preview</sub>
     </td>
   </tr>
 </table>
-
-<details>
-<summary><strong>Preferences panel preview</strong></summary>
-
-<br />
-
-<p align="center">
-  <img src="docs/assets/lume-preferences.jpg" alt="Lume Preferences" width="90%" />
-</p>
-
-Organize every setting across **General · Appearance · Typography · Markdown · Code · Images · Git · Shortcuts · About** in a grouped card layout, with instant live previews for typography, interface text, and code themes.
-
-</details>
 
 <br />
 
