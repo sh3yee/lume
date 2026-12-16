@@ -61,39 +61,52 @@ impl Scan<'_> {
     fn visit(&mut self, directory: &Path, depth: usize) -> LumeResult<Vec<WorkspaceEntry>> {
         let mut entries = Vec::new();
         for entry in std::fs::read_dir(directory)?.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
+            let file_name = entry.file_name();
+            let name = file_name.to_string_lossy();
             if name.eq_ignore_ascii_case(".git") {
                 continue;
             }
-            let path = entry.path();
-            let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+            // 从目录项读取类型，优先排除无需额外读取元数据的条目。
+            let Ok(file_type) = entry.file_type() else {
                 continue;
             };
-            let is_directory = metadata.is_dir();
-            if metadata.file_type().is_symlink()
+            let is_directory = file_type.is_dir();
+            if file_type.is_symlink()
                 || (is_directory
                     && self
                         .excluded
                         .iter()
                         .any(|item| name.eq_ignore_ascii_case(item)))
-                || (!is_directory && (!metadata.is_file() || !is_text_path(&path)))
+                || (!is_directory && (!file_type.is_file() || !is_text_path(Path::new(&file_name))))
             {
                 continue;
             }
+            let path = entry.path();
+            // 轮询需要最新的时间戳和大小，路径上的链接变化也要重新检查。
+            let metadata = if self.stamps.is_some() {
+                let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+                    continue;
+                };
+                if metadata.file_type() != file_type {
+                    continue;
+                }
+                Some(metadata)
+            } else {
+                None
+            };
             if depth > MAX_WORKSPACE_DEPTH || self.count >= MAX_WORKSPACE_ENTRIES {
                 self.truncated = true;
                 break;
             }
             self.count += 1;
-            let key = path.to_string_lossy().into_owned();
-            if let Some(stamps) = &mut self.stamps {
+            if let (Some(stamps), Some(metadata)) = (&mut self.stamps, metadata) {
                 let modified_millis = metadata
                     .modified()
                     .ok()
                     .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
                     .map_or(0, |time| time.as_millis());
                 stamps.insert(
-                    key.clone(),
+                    path.to_string_lossy().into_owned(),
                     WorkspaceFileStamp {
                         modified_millis,
                         size: if is_directory { 0 } else { metadata.len() },
@@ -108,8 +121,8 @@ impl Scan<'_> {
             };
             if self.stamps.is_none() {
                 entries.push(WorkspaceEntry {
-                    name,
-                    path: key,
+                    name: name.into_owned(),
+                    path: path.to_string_lossy().into_owned(),
                     is_directory,
                     children,
                 });

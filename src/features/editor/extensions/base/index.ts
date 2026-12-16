@@ -12,7 +12,6 @@ import {
   remarkInlineLinkPlugin,
   remarkHtmlTransformer,
 } from '@milkdown/kit/preset/commonmark'
-import MarkdownIt from 'markdown-it'
 import { inlineSourceInputRule } from './inlineSourceInput'
 import { inlineSourceSchema, inlineSourceEditingPlugin } from './inlineSourceEditing'
 import { linkDefinitionSchema, preservedReferences } from './linkDefinitions'
@@ -20,7 +19,6 @@ import { inlineLinkInputRule, linkDefinitionInputRule, referenceLinkInputRule } 
 import { linkEditingPlugin, linkSourceSchema } from './linkEditing'
 import { linkDefinitionPlugin, referenceLinkSchema } from './referenceLinks'
 import { autoLinksPlugin, autoLinksRemark } from './autoLinks'
-import { markdownPreferences } from '@/app/preferences/useMarkdownPreference'
 import { headingInputPlugin } from './headingInput'
 import { listBackspaceKeymap } from './listInput'
 
@@ -58,13 +56,4 @@ export function useBaseWysiwygExtension(editor: Editor) {
     .use(linkSourceSchema)
     .use(linkEditingPlugin)
     .use(autoLinksPlugin)
-}
-
-/** 创建 Preview 共用的基础 Markdown 渲染器。 */
-export function createBasePreviewExtension() {
-  const markdown = new MarkdownIt({ html: true, linkify: true, typographer: true, breaks: false })
-  markdown.core.ruler.before('inline', 'lume-auto-links', (state) => {
-    state.md.options.linkify = markdownPreferences.enabled.autoLink
-  })
-  return markdown
 }

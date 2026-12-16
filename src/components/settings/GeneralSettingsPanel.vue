@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { language, languageOptions, setLanguage, t } from '@/app/i18n'
+import { useHardwareAcceleration } from '@/app/preferences/useHardwareAcceleration'
 import { isTauri } from '@/platform/tauri/client'
 import { defaultExcludes, workspaceExcludes } from '@/features/workspace/services/workspaceService'
 import SettingsSelect from '../SettingsSelect.vue'
 import SettingsSwitch from '../SettingsSwitch.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsButton from './SettingsButton.vue'
+
+const { enabled, saving, failed, setEnabled } = useHardwareAcceleration()
 
 defineProps<{
   container: HTMLDialogElement | null
@@ -56,6 +59,17 @@ const emit = defineEmits<{
         :description="t('隐藏侧栏与标签栏，最大化当前写作与阅读区域。')"
         @update:model-value="emit('update:focus-mode', $event)"
       />
+      <SettingsSwitch
+        v-if="enabled !== null"
+        :model-value="enabled"
+        :disabled="saving"
+        :label="t('硬件加速')"
+        :description="t('默认开启以提升滚动和动画流畅度。关闭后可减少内存占用。重启 Lume 后生效。')"
+        @update:model-value="setEnabled"
+      />
+      <p v-if="failed" class="lume-settings-field-row" role="alert">
+        {{ t('无法读写硬件加速设置，请检查配置目录权限后重试。') }}
+      </p>
     </SettingsGroup>
 
     <SettingsGroup

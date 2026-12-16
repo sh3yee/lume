@@ -1,22 +1,8 @@
-<script lang="ts">
-import type { OpenDocument } from '@/features/documents/model/documentTypes'
-const editorStates = new WeakMap<OpenDocument, EditorState>()
-const scrollPositions = new WeakMap<OpenDocument, { top: number; left: number }>()
-const settingsSlot = new Compartment()
-const languageSlot = new Compartment()
-</script>
-
 <script setup lang="ts">
 import { codePreferences as prefs } from '@/app/preferences/codePreferences'
 import { resolveCodeFontFamily } from '@/app/preferences/fontFamily'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
-import {
-  withoutBom,
-  normalizeLines,
-  withFormat,
-  isLargeText,
-  lineEnding,
-} from '@/features/documents/model/textFormat'
+import { withoutBom, normalizeLines, isLargeText } from '@/features/documents/model/textFormat'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Compartment, EditorState } from '@codemirror/state'
 import {
@@ -73,6 +59,11 @@ import { t } from '@/app/i18n'
 import { useDocument } from '@/features/documents/model/useDocument'
 import { jsonHighlightStyle } from '../source/jsonHighlight'
 import { codeBlockHighlightStyle } from '../extensions/code-block/theme'
+import {
+  resumeTextEditor,
+  serializeEditorText,
+  suspendTextEditor,
+} from '../source/textEditorSession'
 import { codeLanguages } from '../source/languages'
 
 const props = defineProps<{
@@ -82,7 +73,10 @@ const props = defineProps<{
 const host = ref<HTMLElement>()
 const { activeDocument, updateDocumentContent, updateDocumentCursor } = useDocument()
 const documentRecord = activeDocument.value
-const content = computed(() => normalizeLines(withoutBom(documentRecord.content)))
+const settingsSlot = new Compartment()
+const languageSlot = new Compartment()
+let syncedContent = documentRecord.content
+let applyingDocument = false
 const large = computed(() => isLargeText(documentRecord.content))
 const editorStyle = computed(() => ({
   '--lume-code-editor-font': resolveCodeFontFamily(prefs.font),
@@ -90,7 +84,7 @@ const editorStyle = computed(() => ({
 }))
 let view: EditorView | undefined
 
-const emit = defineEmits<{ message: [text: string] }>()
+const emit = defineEmits<{ message: [text: string]; initialEditApplied: [] }>()
 const menu = ref<InstanceType<typeof EditorContextMenu>>()
 const position = ref<{ x: number; y: number }>()
 const groups = ref<ContextMenuItem[][]>([])
@@ -270,54 +264,50 @@ onMounted(() => {
   window.addEventListener('resize', dismissMenu)
   window.addEventListener('blur', dismissMenu)
 
-  const cached = editorStates.get(documentRecord)
-  const state =
-    !props.initialEdit && cached && cached.sliceDoc() === content.value
-      ? cached
-      : EditorState.create({
-          doc: props.initialEdit?.before ?? content.value,
-          extensions: [
-            languageSlot.of([]),
-            settingsSlot.of(editorSettings()),
-            history(),
-            drawSelection(),
-            rectangularSelection(),
-            EditorState.allowMultipleSelections.of(true),
-            codeSearch,
+  syncedContent = documentRecord.content
+  const { state, scroll } = resumeTextEditor(
+    documentRecord,
+    [
+      languageSlot.of([]),
+      settingsSlot.of(editorSettings()),
+      history(),
+      drawSelection(),
+      rectangularSelection(),
+      EditorState.allowMultipleSelections.of(true),
+      codeSearch,
 
-            keymap.of([
-              ...searchKeymap,
-              ...historyKeymap,
-              ...foldKeymap,
-              ...defaultKeymap,
-              indentWithTab,
-            ]),
-            EditorView.updateListener.of((update) => {
-              if (update.docChanged) {
-                const next = update.state.sliceDoc()
-                if (next !== normalizeLines(withoutBom(documentRecord.content))) {
-                  documentRecord.lineEnding = lineEnding(documentRecord) === '\r\n' ? '\r\n' : '\n'
-                  updateDocumentContent(documentRecord.id, withFormat(next, documentRecord))
-                }
-              }
-              if (update.selectionSet || update.docChanged) {
-                const head = update.state.selection.main.head
-                const line = update.state.doc.lineAt(head)
-                updateDocumentCursor(documentRecord.id, line.number, head - line.from + 1)
-              }
-            }),
-          ],
-        })
+      keymap.of([
+        ...searchKeymap,
+        ...historyKeymap,
+        ...foldKeymap,
+        ...defaultKeymap,
+        indentWithTab,
+      ]),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged && !applyingDocument) {
+          const { content, ending } = serializeEditorText(update.state.doc, documentRecord)
+          documentRecord.lineEnding = ending
+          syncedContent = content
+          updateDocumentContent(documentRecord.id, content)
+        }
+        if (update.selectionSet || update.docChanged) {
+          const head = update.state.selection.main.head
+          const line = update.state.doc.lineAt(head)
+          updateDocumentCursor(documentRecord.id, line.number, head - line.from + 1)
+        }
+      }),
+    ],
+    props.initialEdit?.before,
+  )
   view = new EditorView({ parent: host.value, state })
   if (props.initialEdit) {
-    const text = content.value
+    const text = withoutBom(syncedContent)
     const anchor = normalizeLines(
       withoutBom(documentRecord.content.slice(0, props.initialEdit.anchor)),
     ).length
-    view.dispatch({
-      changes: { from: 0, to: state.doc.length, insert: text },
-      selection: { anchor },
-    })
+    applyDocument(text, anchor)
+    view.focus()
+    emit('initialEditApplied')
     void loadLanguage()
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const origin = props.initialEdit.origin
@@ -336,11 +326,7 @@ onMounted(() => {
     }
     return
   }
-  if (state === cached) {
-    view.dispatch({ effects: settingsSlot.reconfigure(editorSettings()) })
-    const pos = scrollPositions.get(documentRecord)
-    if (pos) view.scrollDOM.scrollTo(pos.left, pos.top)
-  }
+  if (scroll) view.scrollDOM.scrollTo(scroll.left, scroll.top)
   const cursor = documentRecord.cursor
   const line = state.doc.line(Math.min(Math.max(cursor.line, 1), state.doc.lines))
   const anchor = Math.min(line.to, line.from + Math.max(0, cursor.column - 1))
@@ -349,21 +335,40 @@ onMounted(() => {
   void loadLanguage()
 })
 watch([() => props.language, large], loadLanguage)
-watch(content, (value) => {
-  if (view && view.state.sliceDoc() !== value)
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
-})
+// 外部替换和自动识别后的首笔输入已在文档中，避免再次序列化回写。
+function applyDocument(text: string, anchor?: number) {
+  if (!view) return
+  applyingDocument = true
+  try {
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: text },
+      selection: anchor === undefined ? undefined : { anchor },
+    })
+  } finally {
+    applyingDocument = false
+  }
+}
+
+watch(
+  () => documentRecord.content,
+  (raw) => {
+    if (!view || syncedContent === raw) return
+    const value = normalizeLines(withoutBom(raw))
+    if (view.state.sliceDoc() !== value) applyDocument(value)
+    syncedContent = raw
+  },
+)
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', dismissMenu)
   window.removeEventListener('resize', dismissMenu)
   window.removeEventListener('blur', dismissMenu)
-  if (view)
-    scrollPositions.set(documentRecord, {
+  if (view) {
+    closeSearchPanel(view)
+    suspendTextEditor(documentRecord, syncedContent, view.state, {
       top: view.scrollDOM.scrollTop,
       left: view.scrollDOM.scrollLeft,
     })
-  if (view) closeSearchPanel(view)
-  if (view) editorStates.set(documentRecord, view.state)
+  }
   view?.destroy()
   view = undefined
 })

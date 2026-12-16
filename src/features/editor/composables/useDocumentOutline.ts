@@ -1,6 +1,6 @@
 import { computed, nextTick } from 'vue'
 import { useDocument } from '@/features/documents/model/useDocument'
-import { createMarkdownPreview } from '../extensions'
+import { createMarkdownPreview } from '../extensions/preview'
 
 export interface DocumentOutlineItem {
   level: number

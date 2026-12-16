@@ -13,8 +13,8 @@ documentStore.hydrateDocumentSession(session)
 const startupDocument = getStartupDocument(session !== null)
 if (startupDocument) documentStore.openStartupDocument(startupDocument)
 
-function persistDocumentSession() {
-  return saveDocumentSession(documentStore.getDocumentSessionSnapshot())
+function persistDocumentSession(viewOnly = false) {
+  return saveDocumentSession(documentStore.getDocumentSessionSnapshot(), viewOnly)
 }
 
 const documentModel = {

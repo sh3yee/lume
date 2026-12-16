@@ -6,7 +6,7 @@ import { $prose, $remark } from '@milkdown/kit/utils'
 import type { Link, Parent, PhrasingContent, Root } from 'mdast'
 import { defaultHandlers } from 'mdast-util-to-markdown'
 import type { Plugin as RemarkPlugin } from 'unified'
-import MarkdownIt from 'markdown-it'
+import LinkifyIt from 'linkify-it'
 import { watch } from 'vue'
 import { markdownPreferences } from '@/app/preferences/useMarkdownPreference'
 import type { ReferenceNode } from './linkDefinitions'
@@ -32,7 +32,7 @@ declare module 'mdast' {
 }
 
 const autoLinksKey = new PluginKey('lumeAutoLinks')
-const linkify = new MarkdownIt().linkify
+const linkify = new LinkifyIt()
 
 export const isLinkEnabled = (mark: Mark) =>
   !mark.attrs.autoLink || markdownPreferences.enabled.autoLink

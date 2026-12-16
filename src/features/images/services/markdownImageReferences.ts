@@ -1,4 +1,4 @@
-import { remarkCtx } from '@milkdown/kit/core'
+import { remark } from 'remark'
 import { escapeHtml, unescapeAll } from 'markdown-it/lib/common/utils.mjs'
 import { parseMarkdownImageAt } from '@/utils/imageMarkdown'
 
@@ -20,8 +20,8 @@ export interface MarkdownImageReference {
   replace: (src: string) => string
 }
 
-// 复用编辑器的 CommonMark 解析器，避免误改代码块、行内代码和普通链接。
-const markdown = remarkCtx.create(new Map()).get()()
+// 采用与 Milkdown 默认配置一致的 remark 解析器，图片路径处理无需初始化编辑器。
+const markdown = remark()
 const FRONT_MATTER = /^(?:\uFEFF)?---[ \t]*\r?\n(?:[^\r\n]*\r?\n)*?(?:---|\.\.\.)[ \t]*(?=\r?\n|$)/
 const HTML_IMAGE_OR_RAW =
   /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<img\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi

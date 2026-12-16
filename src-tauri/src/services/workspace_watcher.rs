@@ -146,7 +146,7 @@ pub fn start_workspace_watcher(
             };
             let changes = compare_snapshots(&previous, &current);
             previous = current;
-            if changes.is_empty() {
+            if changes.is_empty() || !state.is_current(generation) {
                 continue;
             }
             let payload = WorkspaceChangeBatch {

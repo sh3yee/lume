@@ -1,6 +1,6 @@
 import { t } from '@/app/i18n'
 import type { OpenDocument } from '@/features/documents/model/documentTypes'
-import { createMarkdownPreview } from '@/features/editor/extensions'
+import { createMarkdownPreview } from '@/features/editor/extensions/preview'
 import {
   collectLocalImageSources,
   useImagesPreviewExtension,

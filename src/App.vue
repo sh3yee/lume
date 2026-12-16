@@ -47,10 +47,10 @@
               />
               <TextEditor
                 v-else
-                ref="sourceEditorRef"
                 :key="activeDocumentId"
                 :initial-edit="initialEdit?.id === activeDocumentId ? initialEdit : undefined"
                 :language="editorLanguage"
+                @initial-edit-applied="initialEdit = undefined"
                 @message="showMessage"
               />
             </main>
@@ -83,6 +83,7 @@
       @select="handleCommandPaletteSelect"
     />
     <SettingsDialog
+      v-if="settingsLoaded"
       :open="settingsOpen"
       :theme="themePreference"
       :resolved-theme="resolvedTheme"
@@ -155,9 +156,7 @@
 import { t } from '@/app/i18n'
 import TitleBar from '@components/TitleBar.vue'
 import DocumentTabs from '@components/DocumentTabs.vue'
-import DocumentInspector from '@components/DocumentInspector.vue'
 import SideBar from '@components/SideBar.vue'
-import TextEditor from '@/features/editor/components/TextEditor.vue'
 import { isLargeText } from '@/features/documents/model/textFormat'
 import {
   documentLanguage,
@@ -165,16 +164,11 @@ import {
   selectLanguage,
 } from '@/features/documents/model/documentMode'
 import type { DraftCodeInput } from '@/features/editor/source/plainDraft'
-import WysiwygPane from '@components/WysiwygPane.vue'
 import StatusBar from '@components/StatusBar.vue'
-import SettingsDialog from '@components/SettingsDialog.vue'
 import CommandPalette from '@components/CommandPalette.vue'
 import UnsavedChangesDialog from '@components/UnsavedChangesDialog.vue'
 import FileDropMessage from '@components/FileDropMessage.vue'
 import ExternalConflictDialog from '@components/ExternalConflictDialog.vue'
-import ExportDialog from '@/features/export/components/ExportDialog.vue'
-import GitDialog from '@/features/git/components/GitDialog.vue'
-import GitCloneDialog from '@/features/git/components/GitCloneDialog.vue'
 import GitAuthDialog from '@/features/git/components/GitAuthDialog.vue'
 import { getGitConflictWorkspace } from '@/features/git/gitConflictPaths'
 import { useGitAutoPush } from '@/features/git/useGitAutoPush'
@@ -182,7 +176,7 @@ import { useWorkspaceStore } from '@/features/workspace/model/workspaceStore'
 import { useWorkspaceCommands } from '@/features/workspace/commands/useWorkspaceCommands'
 import { isSameDocumentPath } from '@/features/documents/model/documentPath'
 import { versionOperationActive } from '@/features/workspace/services/workspaceOperations'
-import { computed, nextTick, ref } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { isTauri } from '@/platform/tauri/client'
 import { useDocument } from '@composables/useDocument'
 import { useFileOps } from '@composables/useFileOps'
@@ -207,11 +201,23 @@ import {
   type ImageCommandEditor,
 } from '@/features/images/editor/useImageCommands'
 
+const GitDialog = defineAsyncComponent(() => import('@/features/git/components/GitDialog.vue'))
+const GitCloneDialog = defineAsyncComponent(() => import('@/features/git/components/GitCloneDialog.vue'))
+const ExportDialog = defineAsyncComponent(() => import('@/features/export/components/ExportDialog.vue'))
+const DocumentInspector = defineAsyncComponent(() => import('@components/DocumentInspector.vue'))
+const SettingsDialog = defineAsyncComponent(() => import('@components/SettingsDialog.vue'))
+const TextEditor = defineAsyncComponent(() => import('@/features/editor/components/TextEditor.vue'))
+const WysiwygPane = defineAsyncComponent(() => import('@components/WysiwygPane.vue'))
+
 const { sidebarVisible, inspectorVisible, focusMode } = useLayoutPreference()
 const wysiwygPaneRef = ref<ImageCommandEditor | null>(null)
-const sourceEditorRef = ref<{ focus: () => void } | null>(null)
 const appRoot = ref<HTMLElement | null>(null)
 const settingsOpen = ref(false)
+// 首次打开时再加载，随后保留设置页的分类与关闭流程。
+const settingsLoaded = ref(false)
+watch(settingsOpen, (open) => {
+  if (open) settingsLoaded.value = true
+}, { once: true })
 const gitDialogOpen = ref(false)
 const gitCloneOpen = ref(false)
 const { workspacePath } = useWorkspaceStore()
@@ -290,7 +296,11 @@ const initialEdit = ref<{
   anchor: number
   origin?: { x: number; y: number }
 }>()
-async function enterCode({ language, text, before, anchor }: DraftCodeInput) {
+// 异步加载期间切换文档或退出代码模式时，丢弃过期的首笔输入信息。
+watch([activeDocumentId, editorView], ([id, mode]) => {
+  if (mode !== 'source' || initialEdit.value?.id !== id) initialEdit.value = undefined
+})
+function enterCode({ language, text, before, anchor }: DraftCodeInput) {
   const doc = activeDocument.value
   const line = document
     .querySelector('.lume-wysiwyg-pane .ProseMirror > :first-child')
@@ -299,9 +309,6 @@ async function enterCode({ language, text, before, anchor }: DraftCodeInput) {
   doc.detectedLanguage = language
   doc.editorView = 'source'
   useDocument().updateDocumentContent(doc.id, text)
-  await nextTick()
-  if (activeDocument.value.id === doc.id) sourceEditorRef.value?.focus()
-  initialEdit.value = undefined
 }
 function openLanguagePicker() {
   if (canSwitchToMarkdown.value) {

@@ -5,9 +5,6 @@ import { NodeSelection } from '@milkdown/kit/prose/state'
 import { Plugin, Selection, TextSelection } from '@milkdown/kit/prose/state'
 import type { EditorView, NodeView } from '@milkdown/kit/prose/view'
 import { $nodeSchema, $prose, $remark } from '@milkdown/kit/utils'
-import markdownItKatex from '@vscode/markdown-it-katex'
-import katex from 'katex'
-import type MarkdownIt from 'markdown-it'
 import remarkMath from 'remark-math'
 import { watch } from 'vue'
 import { markdownPreferences } from '@/app/preferences/useMarkdownPreference'
@@ -16,6 +13,35 @@ import { Fragment } from '@milkdown/kit/prose/model'
 import { insertInlineSource } from '../base/inlineSourceEditing'
 
 const mathRemarkPlugin = $remark('lumeMath', () => remarkMath)
+
+let katex: typeof import('katex').default | undefined
+let loading: Promise<typeof import('katex').default> | undefined
+
+function renderFormula(target: HTMLElement, value: string, displayMode: boolean) {
+  const options = {
+    displayMode,
+    output: 'htmlAndMathml',
+    strict: 'ignore',
+    throwOnError: false,
+  } as const
+  if (katex) {
+    katex.render(value, target, options)
+    return
+  }
+
+  // 源码占位同时标识本次渲染。切入编辑、关闭公式或再次输入后，旧请求不能覆盖新 DOM。
+  const source = document.createTextNode(value)
+  target.replaceChildren(source)
+  loading ??= import('katex').then((module) => (katex = module.default))
+  void loading
+    .then((renderer) => {
+      if (source.parentNode === target) renderer.render(value, target, options)
+    })
+    .catch(() => {
+      // 加载失败时保留可读源码，后续渲染允许重试。
+      loading = undefined
+    })
+}
 
 function createBlockMathNodeView(
   node: ProseMirrorNode,
@@ -41,12 +67,7 @@ function createBlockMathNodeView(
       target.replaceChildren(placeholder)
       return
     }
-    katex.render(value, target, {
-      displayMode: true,
-      output: 'htmlAndMathml',
-      strict: 'ignore',
-      throwOnError: false,
-    })
+    renderFormula(target, value, true)
   }
 
   const resizeSource = () => {
@@ -258,12 +279,7 @@ function renderMath(value: string, displayMode: boolean) {
   const element = document.createElement(displayMode ? 'div' : 'span')
   element.className = displayMode ? 'lume-math lume-math--block' : 'lume-math lume-math--inline'
   element.dataset.math = value
-  katex.render(value, element, {
-    displayMode,
-    output: 'htmlAndMathml',
-    strict: 'ignore',
-    throwOnError: false,
-  })
+  renderFormula(element, value, displayMode)
   return element
 }
 
@@ -305,8 +321,7 @@ const createInlineMathNodeView = (node: ProseMirrorNode): NodeView => {
     const value = String(currentNode.attrs.value ?? '')
     dom.dataset.math = value
     dom.classList.toggle('lume-math--source', !markdownPreferences.enabled.inlineMath)
-    if (markdownPreferences.enabled.inlineMath)
-      dom.replaceChildren(...renderMath(value, false).childNodes)
+    if (markdownPreferences.enabled.inlineMath) renderFormula(dom, value, false)
     else {
       dom.textContent = `$${value}$`
     }
@@ -469,18 +484,4 @@ export function useMathWysiwygExtension(editor: Editor) {
       ),
     )
     .use(mathInputPlugin)
-}
-
-/** 注册与 WYSIWYG 相同分隔符规则的 KaTeX Preview 渲染。 */
-export function useMathPreviewExtension(markdown: MarkdownIt) {
-  markdown.use(markdownItKatex, {
-    katex,
-    throwOnError: false,
-  })
-  const renderInlineMath = markdown.renderer.rules.math_inline!
-  markdown.renderer.rules.math_inline = (tokens, index, options, env, renderer) =>
-    markdownPreferences.enabled.inlineMath
-      ? renderInlineMath(tokens, index, options, env, renderer)
-      : markdown.utils.escapeHtml(`$${tokens[index].content}$`)
-  return markdown
 }

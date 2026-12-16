@@ -4,41 +4,82 @@
  * 对连续编辑产生的会话写入进行防抖，并在窗口卸载前同步暂存。
  */
 import { onBeforeUnmount, watch, type Ref } from 'vue'
+import { flushDocumentEdits } from '@/features/documents/model/documentEditorSync'
 import type { OpenDocument } from '@composables/useDocument'
 
 export function useDocumentSessionPersistence(
   documents: Ref<OpenDocument[]>,
   activeDocumentId: Ref<string>,
-  persistDocumentSession: () => boolean,
+  persistDocumentSession: (viewOnly?: boolean) => boolean,
 ) {
   let sessionPersistTimer: ReturnType<typeof setTimeout> | null = null
 
-  /** 延迟更新会话暂存，避免编辑时频繁写入本地存储。 */
+  let pendingSince = 0
+  let needsFullSave = true
+
+  /** 合并连续输入，频繁移动光标也不让未保存内容无限期推迟。 */
   function scheduleSessionPersist() {
-    if (sessionPersistTimer) clearTimeout(sessionPersistTimer)
+    const now = performance.now()
+    if (sessionPersistTimer !== null) clearTimeout(sessionPersistTimer)
+    else pendingSince = now
+    const delay = Math.min(300, Math.max(0, 1200 - (now - pendingSince)))
     sessionPersistTimer = setTimeout(() => {
-      persistDocumentSession()
       sessionPersistTimer = null
-    }, 300)
+      const saved = persistDocumentSession(!needsFullSave)
+      needsFullSave = !saved
+    }, delay)
   }
 
   /** 关闭应用前同步暂存，确保最后一次输入也能恢复。 */
   function flushDocumentSession() {
     if (sessionPersistTimer) clearTimeout(sessionPersistTimer)
     sessionPersistTimer = null
-    return persistDocumentSession()
+    const saved = persistDocumentSession()
+    needsFullSave = !saved
+    return saved
   }
 
-  const stopSessionWatch = watch([documents, activeDocumentId], scheduleSessionPersist, {
-    deep: true,
-  })
+  // 光标移动不遍历正文属性。任何正文、元数据或标签顺序变化都优先完整保存。
+  const stopSessionWatch = watch(
+    () =>
+      documents.value.map((doc) => [
+        doc.id,
+        doc.kind,
+        doc.name,
+        doc.path,
+        doc.content,
+        doc.savedContent,
+        doc.isDirty,
+        doc.languageOverride,
+        doc.detectedLanguage,
+        doc.editorView,
+        doc.lineEnding,
+      ]),
+    () => {
+      needsFullSave = true
+      scheduleSessionPersist()
+    },
+  )
+  const stopViewWatch = watch(
+    [
+      activeDocumentId,
+      () => documents.value.map((doc) => [doc.cursor.line, doc.cursor.column, doc.richScrollTop]),
+    ],
+    scheduleSessionPersist,
+  )
 
-  window.addEventListener('beforeunload', flushDocumentSession)
+  function flushBeforeUnload() {
+    flushDocumentEdits()
+    flushDocumentSession()
+  }
+
+  window.addEventListener('beforeunload', flushBeforeUnload)
 
   onBeforeUnmount(() => {
     stopSessionWatch()
-    window.removeEventListener('beforeunload', flushDocumentSession)
-    flushDocumentSession()
+    stopViewWatch()
+    window.removeEventListener('beforeunload', flushBeforeUnload)
+    flushBeforeUnload()
   })
 
   return { flushDocumentSession }

@@ -272,12 +272,15 @@ const cursor = computed<CursorPosition>(
 const stats = computed<DocumentStats>(() => calculateDocumentStats(content.value))
 
 function updateCursor(line: number, column: number) {
-  if (activeDocument.value) activeDocument.value.cursor = { line, column }
+  const doc = activeDocument.value
+  if (doc && (doc.cursor.line !== line || doc.cursor.column !== column)) doc.cursor = { line, column }
 }
 
 function updateDocumentCursor(id: string, line: number, column: number) {
   const document = documents.value.find((item) => item.id === id)
-  if (document) document.cursor = { line, column }
+  if (document && (document.cursor.line !== line || document.cursor.column !== column)) {
+    document.cursor = { line, column }
+  }
 }
 
 function updateDocumentContent(id: string, text: string, markDirty = true) {

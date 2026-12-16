@@ -226,9 +226,8 @@ const synchronizeMarkdown = (markdown: string, view: EditorView | null) => {
   if (view) synchronizedDoc = view.state.doc
   if (view) invalidateMenuTarget(view)
   editorMarkdown = nextMarkdown
-  if (boundDocumentId && updateDocumentContent(boundDocumentId, nextMarkdown)) {
-    persistDocumentSession()
-  }
+  // 与代码编辑器共用会话暂存调度，避免同步写入后又被文档监听器重复写入。
+  if (boundDocumentId) updateDocumentContent(boundDocumentId, nextMarkdown)
   if (findReplaceOpen.value && view) syncFindMatches(view)
 }
 

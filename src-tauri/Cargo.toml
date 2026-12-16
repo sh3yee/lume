@@ -24,6 +24,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 
+# 复用 Tauri 的 WebView2 绑定，在最小化时降低后台内存目标。
+[target.'cfg(windows)'.dependencies]
+dirs = "6"
+webview2-com = "0.38"
+windows-core = "0.61"
+
 [features]
 # 默认特性
 default = []

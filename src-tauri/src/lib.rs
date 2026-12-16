@@ -8,7 +8,10 @@
 
 mod commands;
 mod error;
+mod hardware_acceleration;
 mod services;
+#[cfg(windows)]
+mod webview_memory;
 
 use commands::{
     files::lume_read_markdown_file,
@@ -73,6 +76,9 @@ pub fn run_git_askpass() -> Option<i32> {
 ///
 /// 将插件注册和命令绑定集中管理，保持入口清晰。
 pub fn run() {
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    let context = hardware_acceleration::configure(context);
     let mut builder = tauri::Builder::default();
     // 单实例插件必须最先注册，第二次启动才会被拦截并转交给已运行窗口。
     #[cfg(desktop)]
@@ -85,6 +91,8 @@ pub fn run() {
     builder
         .setup(|app| {
             services::git::askpass::initialize(app.handle().clone());
+            #[cfg(windows)]
+            webview_memory::install(app.handle());
             Ok(())
         })
         .manage(WorkspaceWatcherState::default())
@@ -94,6 +102,8 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
+            hardware_acceleration::lume_hardware_acceleration,
+            hardware_acceleration::lume_set_hardware_acceleration,
             lume_git_status,
             lume_git_init,
             lume_git_switch_branch,
@@ -147,6 +157,6 @@ pub fn run() {
             lume_stop_workspace_watcher,
             lume_reveal_file
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("启动 Tauri 应用时发生错误");
 }

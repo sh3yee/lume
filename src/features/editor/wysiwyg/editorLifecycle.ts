@@ -8,6 +8,7 @@ import type { NodeSelection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { replaceAll } from '@milkdown/kit/utils'
 import { useWysiwygMarkdownExtensions } from '../extensions'
+import { selectionCursorPosition } from './cursorPosition'
 import { createEditorInteractionPlugin } from './editorInteraction'
 import type { EditorContext } from './selectionContext'
 import type { Node } from '@milkdown/kit/prose/model'
@@ -46,9 +47,16 @@ export async function createWysiwygEditor(
       ctx.set(rootCtx, options.root)
       ctx.set(defaultValueCtx, options.initialMarkdown)
 
+      // Milkdown 在同一次防抖回调中先通知 updated，再给出该节点的 Markdown。
+      let pendingDoc: Node | null = null
       ctx
         .get(listenerCtx)
+        .updated((_, doc) => {
+          pendingDoc = doc
+        })
         .markdownUpdated((listenerContext, markdown, previousMarkdown) => {
+          const doc = pendingDoc
+          pendingDoc = null
           // 节点属性调整但 Markdown 未变化时，不把原始文件格式化为一次编辑。
           if (markdown === previousMarkdown) return
           let view: EditorView | null = null
@@ -58,19 +66,22 @@ export async function createWysiwygEditor(
             // editorViewCtx may not be available during initial listener hydration.
           }
           // 外部同步后仍可能收到旧事务的防抖回调，不能用旧内容覆盖新文档。
-          if (view && listenerContext.get(serializerCtx)(view.state.doc) !== markdown) return
+          // 编辑态节点的变化可能不影响输出，例如刚展开的链接源码。
+          // 仅在节点不匹配时校验 Markdown，保留这种情况下的有效写回。
+          if (view && (!doc || !view.state.doc.eq(doc))) {
+            if (listenerContext.get(serializerCtx)(view.state.doc) !== markdown) return
+          }
           options.onMarkdownChange(markdown, view)
         })
         .selectionUpdated((listenerContext, selection) => {
-          const before = selection.$from.doc.textBetween(0, selection.from, '\n', '\n')
-          const lines = before.split('\n')
+          const { line, column } = selectionCursorPosition(selection.$from)
           let view: EditorView | null = null
           try {
             view = listenerContext.get(editorViewCtx)
           } catch {
             view = null
           }
-          options.onSelectionChange(view, lines.length, (lines.at(-1)?.length || 0) + 1)
+          options.onSelectionChange(view, line, column)
         })
     }),
     options,

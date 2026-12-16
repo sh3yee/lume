@@ -8,7 +8,8 @@ import { t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDocument } from '../../documents/model/useDocument.ts'
 import { useSourceImages } from '@/features/images/editor/useSourceImages'
-import { createMarkdownPreview, useSourceEmojiCompletion } from '../extensions'
+import { useSourceEmojiCompletion } from '../extensions'
+import { createMarkdownPreview } from '../extensions/preview'
 import { highlightMarkdownSource } from '../source/markdownHighlight'
 
 const props = defineProps<{

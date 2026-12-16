@@ -42,7 +42,6 @@ html:root[data-interface-style='glass'] {
   --lume-sheet: rgb(252 252 253 / 82%);
   --lume-sheet-strong: rgb(253 253 254 / 90%);
   --lume-sheet-frost: blur(32px) saturate(185%);
-  --lume-island-frost: blur(26px) saturate(175%);
   --lume-control-frost: blur(18px) saturate(165%);
 
   /* Floating pills & controls */
@@ -103,7 +102,6 @@ html:root[data-interface-style='glass'] {
     --lume-sheet: rgb(38 38 41 / 82%);
     --lume-sheet-strong: rgb(40 40 43 / 92%);
     --lume-sheet-frost: blur(34px) saturate(175%);
-    --lume-island-frost: blur(28px) saturate(165%);
 
     --lume-control-bg: rgb(255 255 255 / 13%);
     --lume-control-bg-subtle: rgb(255 255 255 / 7%);
@@ -224,10 +222,17 @@ html:root[data-interface-style='glass'] {
   .lume-tabs__tab--dragging,
   .lume-tabs__tab--dragging:hover {
     background: var(--lume-control-bg);
-    backdrop-filter: var(--lume-control-frost);
-    -webkit-backdrop-filter: var(--lume-control-frost);
+    /* Tabs sit over a solid title bar. Only a dragged tab can overlap other content. */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     box-shadow: var(--lume-control-shadow);
     color: var(--lume-text-primary);
+  }
+
+  .lume-tabs__tab--dragging,
+  .lume-tabs__tab--dragging:hover {
+    backdrop-filter: var(--lume-control-frost);
+    -webkit-backdrop-filter: var(--lume-control-frost);
   }
 
   .lume-tabs__tab--active .lume-tabs__file-icon,
@@ -295,8 +300,7 @@ html:root[data-interface-style='glass'] {
   .lume-side-glass {
     border-radius: 10px;
     background: var(--lume-island-bg);
-    backdrop-filter: var(--lume-island-frost);
-    -webkit-backdrop-filter: var(--lume-island-frost);
+    /* Docked rails have a solid backing. The floating drawers below keep their frost. */
     box-shadow: var(--lume-island-shadow);
     border-color: transparent;
     --lume-panel-border: var(--lume-hairline-subtle);

@@ -19,6 +19,11 @@ export const en = {
   代码编辑: 'Code editor',
   排版: 'Typography',
   窗口与界面: 'Window & interface',
+  硬件加速: 'Hardware acceleration',
+  '默认开启以提升滚动和动画流畅度。关闭后可减少内存占用。重启 Lume 后生效。':
+    'On by default for smoother scrolling and animations. Turn off to reduce memory use. Restart Lume to apply changes.',
+  '无法读写硬件加速设置，请检查配置目录权限后重试。':
+    'Could not access the hardware acceleration setting. Check the configuration folder permissions and try again.',
   '在窗口底部显示快捷操作、语法模式、编码与光标位置，默认开启。':
     'Show quick actions, language mode, encoding, and cursor position at the bottom of the window.',
   '隐藏侧栏与标签栏，最大化当前写作与阅读区域。':

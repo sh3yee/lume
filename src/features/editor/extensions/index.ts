@@ -4,24 +4,21 @@ import type { ImageClipboardOptions } from '@/features/images/editor/imageClipbo
 import { type Editor } from '@milkdown/kit/core'
 import type { NodeSelection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
-import { createBasePreviewExtension, useBaseWysiwygExtension } from './base'
-import { useCodeBlockPreviewExtension, useCodeBlockWysiwygExtension } from './code-block'
-import { useFootnotesPreviewExtension, useFootnotesWysiwygExtension } from './footnotes'
-import { useGfmPreviewExtension, useGfmWysiwygExtension } from './gfm'
+import { useBaseWysiwygExtension } from './base'
+import { useCodeBlockWysiwygExtension } from './code-block'
+import { useFootnotesWysiwygExtension } from './footnotes'
+import { useGfmWysiwygExtension } from './gfm'
 import { useImagesWysiwygExtension } from './images'
 import { useMarkdownPasteWysiwygExtension } from './markdown-paste'
-import { useMathPreviewExtension, useMathWysiwygExtension } from './math'
-import { useMermaidPreviewExtension, useMermaidWysiwygExtension } from './mermaid'
+import { useMathWysiwygExtension } from './math'
+import { useMermaidWysiwygExtension } from './mermaid'
 import { useSearchWysiwygExtension } from './search'
-import { useFrontMatterPreviewExtension, useFrontMatterWysiwygExtension } from './front-matter'
-import { useTocPreviewExtension, useTocWysiwygExtension } from './toc'
-import { useCalloutsPreviewExtension, useCalloutsWysiwygExtension } from './callouts'
-import { useHtmlPreviewExtension, useHtmlWysiwygExtension } from './html'
-import { useEmojiPreviewExtension, useEmojiWysiwygExtension } from './emoji'
-import {
-  useInlineFormattingPreviewExtension,
-  useInlineFormattingWysiwygExtension,
-} from './inline-formatting'
+import { useFrontMatterWysiwygExtension } from './front-matter'
+import { useTocWysiwygExtension } from './toc'
+import { useCalloutsWysiwygExtension } from './callouts'
+import { useHtmlWysiwygExtension } from './html'
+import { useEmojiWysiwygExtension } from './emoji'
+import { useInlineFormattingWysiwygExtension } from './inline-formatting'
 import { captureSelectionContext, type EditorContext } from '../wysiwyg/selectionContext'
 
 export { useSourceEmojiCompletion } from './emoji/useSourceEmojiCompletion'
@@ -78,19 +75,4 @@ export function useWysiwygMarkdownExtensions(
     useSearchWysiwygExtension(codeBlockEditor),
     options.draftPaste,
   )
-}
-
-/** 按稳定顺序创建并配置 Preview Markdown 扩展。 */
-export function createMarkdownPreview() {
-  const documentMarkdown = useTocPreviewExtension(
-    useFrontMatterPreviewExtension(useGfmPreviewExtension(createBasePreviewExtension())),
-  )
-  const markdown = useInlineFormattingPreviewExtension(
-    useEmojiPreviewExtension(
-      useHtmlPreviewExtension(useCalloutsPreviewExtension(documentMarkdown)),
-    ),
-  )
-  const footnotesMarkdown = useFootnotesPreviewExtension(markdown)
-  const mathMarkdown = useMathPreviewExtension(footnotesMarkdown)
-  return useCodeBlockPreviewExtension(useMermaidPreviewExtension(mathMarkdown))
 }

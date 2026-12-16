@@ -41,6 +41,7 @@ const statistics = computed(() => [
   { label: t('阅读时长'), value: t('约 {0} 分钟', stats.value.readingTime) },
 ])
 const outlineRows = computed(() => {
+  if (activePanel.value !== 'outline') return []
   const roots: OutlineNode[] = []
   const parents: OutlineNode[] = []
   for (const item of outlineItems.value) {

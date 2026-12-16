@@ -109,6 +109,38 @@ function TaskGlassCheckbox({
   )
 }
 
+// 所有正文复选框共用根节点的主题和字号。最后一个控件离开时释放监听。
+const renders = new Set<() => void>()
+let observer: MutationObserver | undefined
+let color: string
+let box: number
+
+function subscribeAppearance(render: () => void) {
+  if (!observer) {
+    color = getAccentColor()
+    box = getTaskBoxSize()
+    observer = new MutationObserver(() => {
+      const nextColor = getAccentColor()
+      const nextBox = getTaskBoxSize()
+      if (color === nextColor && box === nextBox) return
+      color = nextColor
+      box = nextBox
+      for (const refresh of renders) refresh()
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'style'],
+    })
+  }
+  renders.add(render)
+  return () => {
+    renders.delete(render)
+    if (renders.size) return
+    observer?.disconnect()
+    observer = undefined
+  }
+}
+
 /**
  * 在非 Vue DOM 宿主（如 ProseMirror Decoration Widget）中挂载液态玻璃 Checkbox。
  * 通过动态 import 懒加载，仅在液态玻璃界面样式开启时才会加载 React 与 WebGL 控件代码。
@@ -120,37 +152,22 @@ export function mountGlassCheckbox(
   const root: Root = createRoot(container)
   let current = initial
   let unmounted = false
-  let lastColor = getAccentColor()
-  let lastBox = getTaskBoxSize()
-
+  const onChange = (next: boolean) => current.onChange(next)
   const render = () => {
     if (unmounted) return
-    lastColor = getAccentColor()
-    lastBox = getTaskBoxSize()
     root.render(
       createElement(TaskGlassCheckbox, {
         checked: current.checked,
         disabled: current.disabled,
         ariaLabel: current.ariaLabel,
-        box: lastBox,
-        color: lastColor,
-        onChange: (next: boolean) => {
-          current.onChange(next)
-        },
+        box,
+        color,
+        onChange,
       }),
     )
   }
 
-  const rootObserver = new MutationObserver(() => {
-    if (getAccentColor() !== lastColor || getTaskBoxSize() !== lastBox) {
-      render()
-    }
-  })
-  rootObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-theme', 'style'],
-  })
-
+  const unsubscribe = subscribeAppearance(render)
   render()
 
   return {
@@ -161,7 +178,7 @@ export function mountGlassCheckbox(
     unmount() {
       if (unmounted) return
       unmounted = true
-      rootObserver.disconnect()
+      unsubscribe()
       root.unmount()
     },
   }
