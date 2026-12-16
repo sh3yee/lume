@@ -1,157 +1,274 @@
-<p align="center">
-  <img src="docs/assets/logo.png" width="88" alt="Lume 图标" />
+<div align="center">
+
+<img src="docs/assets/logo.png" width="96" alt="Lume" />
+
+<h1>Lume</h1>
+
+<p><strong>为文字留一束安静的光。</strong></p>
+
+<p>
+  基于 <strong>Tauri 2</strong>、<strong>Rust</strong> 与 <strong>Vue 3</strong> 打造的本地优先桌面 Markdown 与代码编辑器 ——<br />
+  融合 Typora 式所见即所得写作、液态玻璃界面美学与轻量流畅的原生体验。
 </p>
 
-<h1 align="center">Lume</h1>
-
-<p align="center"><strong>为文字留一束安静的光。</strong></p>
-
-<p align="center">一款面向个人创作、日常笔记与本地知识整理的桌面 Markdown 编辑器。</p>
-
-<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
-
-<p align="center">
-  <a href="https://github.com/sh3yee/lume/releases">下载使用</a> ·
-  <a href="#界面预览">界面预览</a> ·
-  <a href="#功能亮点">功能亮点</a> ·
-  <a href="#开始使用">开始使用</a> ·
-  <a href="docs/markdown-guide.zh-CN.md">操作指南</a> ·
-  <a href="https://github.com/sh3yee/lume/issues">反馈建议</a>
+<p>
+  <a href="https://github.com/sh3yee/lume/releases/latest">
+    <img src="https://img.shields.io/github/v/release/sh3yee/lume?style=flat&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=f59e0b&labelColor=1f2328" alt="最新版本" />
+  </a>
+  <img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%7C%20macOS%20%7C%20Linux-475569?style=flat&labelColor=1f2328" alt="支持平台" />
+  <img src="https://img.shields.io/badge/%E6%8A%80%E6%9C%AF%E6%A0%88-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20Vue%203-0f766e?style=flat&labelColor=1f2328" alt="技术栈" />
+  <a href="LICENSE.md">
+    <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-PolyForm%20Noncommercial%201.0.0-64748b?style=flat&labelColor=1f2328" alt="许可证" />
+  </a>
 </p>
 
-![项目状态：早期开发](https://img.shields.io/badge/状态-早期开发-d98b2b?style=flat-square)
-![本地优先](https://img.shields.io/badge/文档-本地优先-4f7f6f?style=flat-square)
-![Markdown](https://img.shields.io/badge/格式-Markdown-5d6673?style=flat-square)
+<p>
+  <a href="README.md">English</a> &nbsp;·&nbsp; <strong>简体中文</strong>
+</p>
 
-Lume 直接读写设备上的普通 Markdown 文件，写作无需注册账号，文档可以随时打开、迁移和长期保存。从一句灵感、一份阅读笔记，到一篇反复打磨的长文，都可以按自己的节奏慢慢完成。
+<p>
+  <a href="https://github.com/sh3yee/lume/releases/latest"><strong>立即下载</strong></a> &nbsp;·&nbsp;
+  <a href="#核心亮点">核心亮点</a> &nbsp;·&nbsp;
+  <a href="#界面预览">界面预览</a> &nbsp;·&nbsp;
+  <a href="#代码编辑与高亮主题">代码与主题</a> &nbsp;·&nbsp;
+  <a href="#markdown-支持">Markdown</a> &nbsp;·&nbsp;
+  <a href="#常用快捷键">快捷键</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">更新日志</a> &nbsp;·&nbsp;
+  <a href="docs/markdown-guide.zh-CN.md">操作指南</a>
+</p>
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lume-dark.jpg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/lume-light.jpg" />
+  <img src="docs/assets/lume-light.jpg" alt="Lume 界面预览" width="100%" />
+</picture>
+
+<sub><i>随你的 GitHub 明暗主题自动切换预览 · 本地文件直读写 · 无需账号即可长期写作</i></sub>
+
+</div>
+
+<br />
+
+## 核心亮点
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>专注所见即所得写作</h3>
+      <p>
+        在通栏纸面画布上直接编辑排版后的正文。支持 Markdown 快捷输入、选区浮动工具栏与右键菜单，链接、脚注、数学公式、表格和行内 HTML 均可就地平滑编辑。
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>液态玻璃与标准双样式</h3>
+      <p>
+        「<strong>标准</strong>」与「<strong>液态玻璃</strong>」界面样式独立于浅色 / 深色 / 跟随系统主题自由切换；配备悬浮磨砂侧栏与大纲浮岛、同心圆角菜单及自适应液态玻璃控件。
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>代码编辑模式与 10 套主题</h3>
+      <p>
+        直接打开并编辑 20+ 种代码与纯文本文件，提供语法高亮、折叠、多光标、正则查找替换与大文件模式；内置 <strong>10 套深浅自动配对高亮主题</strong>与全语义 13 色位配色。
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>本地工作区与内置 Git</h3>
+      <p>
+        打开文件夹即工作区，支持系统原生文件监听、自定义排除目录、多标签弹性压缩、自动保存与会话恢复；内置完整 Git 工作流，涵盖克隆、差异、提交、分支、冲突解决与定时推送。
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>轻快流畅与内存可控</h3>
+      <p>
+        基于 Tauri 2 + Rust 原生内核，具备异步按需加载、编辑器热路径增量缓存、代码块与图片视口懒加载、Windows 最小化低内存回收，以及可选的 Windows 硬件加速开关。
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>图片管理、导出与在线更新</h3>
+      <p>
+        支持截图粘贴、拖放插入、拖拽缩放、相对路径资产目录与远程图片本地化；支持导出带/无样式 HTML、PNG 与 PDF，并内置签名校验的应用内在线更新。
+      </p>
+    </td>
+  </tr>
+</table>
+
+<br />
 
 ## 界面预览
 
-**直接在页面上写作。** 左侧切换文档，右侧查看大纲，把中间的空间留给文字。
-
-![Lume 浅色主题：所见即所得写作、文档列表与标题大纲](docs/assets/lume-light.jpg)
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/lume-light.jpg" alt="Lume 浅色主题" />
+      <br />
+      <sub><strong>浅色主题</strong> — 澄净纸面写作画布、左侧文档树与右侧实时大纲</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/lume-dark.jpg" alt="Lume 深色主题" />
+      <br />
+      <sub><strong>深色主题</strong> — 柔和低眩光中性暗色，搭配通透侧栏浮岛</sub>
+    </td>
+  </tr>
+</table>
 
 <details>
-<summary>查看深色主题与偏好设置</summary>
+<summary><strong>查看偏好设置预览</strong></summary>
 
-浅色、深色或跟随系统，两种主题下的通透侧栏都围绕正文展开。深色主题采用柔和的蓝灰玻璃底色，文件栏与大纲在顶部自然衔接标题栏。
+<br />
 
-![Lume 深色主题：蓝灰玻璃文件栏、所见即所得正文与右侧大纲](docs/assets/lume-dark.jpg)
+<p align="center">
+  <img src="docs/assets/lume-preferences.jpg" alt="Lume 偏好设置" width="90%" />
+</p>
 
-语言、正文排版、编辑布局、Markdown 扩展和图片处理都可以在偏好设置中调整。
-
-![Lume 偏好设置：界面语言与正文排版](docs/assets/lume-preferences.jpg)
+偏好设置采用苹果风格分组卡片布局，清晰划分为「<strong>常规 · 外观 · 排版 · Markdown · 代码编辑 · 图片 · Git · 快捷键 · 关于</strong>」，界面文字、正文排版与代码高亮均支持即时预览。
 
 </details>
 
-以上截图来自当前浏览器预览，使用英文界面与英文演示文档展示排版。
+<br />
 
-## 功能亮点
+## 代码编辑与高亮主题
 
-### 按习惯写作
+除 Markdown 外，Lume 可直接打开和编辑常见代码与配置文件：**TypeScript、JavaScript、Rust、Python、Go、Java、C/C++、HTML、CSS、SCSS、Vue、JSON、YAML、TOML、SQL、XML、Shell、PowerShell、Dockerfile** 及纯文本。
 
-- **所见即所得**：直接编辑排版后的正文，通过 Markdown 输入、选区工具栏或右键菜单完成格式调整和内容插入。
-- **源码和代码编辑** 支持语法高亮、折叠、多光标、正则查找替换和换行符转换。可从状态栏或命令面板更改语言模式。
-- **专注模式**：隐藏文件栏、大纲和文档标签，把更多空间留给当前文章。
-- **舒适排版**：调整正文字体、字号、行距与页面宽度；界面字体和大纲字号可以单独设置。
-- **适合自己的外观**：支持浅色、深色、跟随系统，以及简体中文和英文界面；文档标签栏与状态栏可独立隐藏。
-- **自定义应用快捷键**：在「偏好设置 → 快捷键」中搜索、修改、清除或恢复文件与视图等操作的快捷键，立即生效并保存到本地。
-- **关于与在线更新**：在「偏好设置 → 关于」查看版本和作者、检查更新，在应用内下载更新包并安装重启。发布前需完成[更新签名配置](docs/online-updates.zh-CN.md)。
+- **专业编辑能力**：行号显示、代码折叠、括号匹配、自动闭合括号引号、当前行高亮、空白符可视化、多光标编辑、行移动与注释切换、正则查找替换、LF/CRLF 换行符切换，超大文件自动进入轻量**大文件模式**。
+- **统一全语义高亮**：13 色位语义高亮统一应用于 Markdown 代码块、代码编辑模式与 HTML/PDF 导出，并支持「**浅色模式下保持深色代码块**」。
 
-### 让文档留在自己手中
+| 主题名称 | 风格特点 | 主题名称 | 风格特点 |
+| :--- | :--- | :--- | :--- |
+| **One Pro** | 经典平衡 *（默认）* | **GitHub** | 清晰高对比 |
+| **Apple Xcode** | 苹果原生 | **Rosé Pine** | 暖调纸墨 |
+| **Catppuccin** | 柔和粉彩 | **Nord** | 北欧冷蓝 |
+| **Tokyo Night** | 现代霓虹 | **Dracula** | 鲜明高对比 |
+| **Vitesse** | 极简清透 | **Gruvbox** | 复古暖纸 |
 
-- **文件夹就是工作区**：浏览本地文件树，在应用内新建、重命名、移动和删除文件或文件夹。
-- **多文档切换**：通过顶部标签或左侧文档列表切换内容，拖拽调整标签顺序，随时查看未保存状态。
-- **自动保存**：桌面应用会将已有保存位置的文档自动写回原文件；新草稿首次保存后即可使用。
-- **会话恢复**：在本地暂存已打开的文档与草稿内容，再次打开应用时继续写作。
-- **外部变化处理**：检测当前工作区中的文件变化，遇到编辑冲突或文件被删除时，由你选择如何处理。
-- **Git 版本管理** — 可从命令面板克隆仓库，或点击文件栏顶部的分支图标打开「版本管理」。支持暂存与提交、切换分支、查看历史、恢复文件、获取和应用远程更新、处理合并冲突，以及手动和定时推送。需要系统已安装 Git。
+*每套主题均内置深浅双配色方案，可在「**偏好设置 → 代码编辑**」通过色板网格与实时 TypeScript 代码预览一键切换。*
 
-### 长文章也能从容阅读
-
-- **大纲导航**：通过右侧大纲跳转标题；左右侧栏均可拖动调整宽度。
-- **文档内查找**：所见即所得模式支持查找、替换与匹配高亮。
-- **命令面板**：用键盘快速新建、打开、保存文档，切换视图、启用专注模式或处理图片。
-- **写作统计**：在统计面板查看字数、字符数、行数与预计阅读时长，状态栏同时显示光标位置。
-
-### 分享写作成果
-
-将当前文档（含未保存的修改）导出为带样式 HTML、无样式 HTML 或 PNG 图片。PDF 导出会打开系统打印窗口，选择「另存为 PDF」即可保存。可从命令面板或标题栏右键菜单打开「导出…」，也可按 `Ctrl+Alt+E`。格式差异与资源限制见[操作指南](docs/markdown-guide.zh-CN.md#导出文档)。
+<br />
 
 ## Markdown 支持
 
-各类语法的输入方法、鼠标与键盘操作、模式差异，请参阅 [Markdown 语法与操作指南](docs/markdown-guide.zh-CN.md)。
+完整语法示例与交互细节请参阅 [Markdown 语法与操作指南](docs/markdown-guide.zh-CN.md)。
 
-| 内容           | 可以做什么                                                                          |
-| -------------- | ----------------------------------------------------------------------------------- |
-| 日常排版       | 标题、粗体、斜体、删除线、行内代码、引用、嵌套列表与分割线                          |
-| 表格与任务     | 插入表格、增删行列、设置列对齐，在所见即所得模式中勾选任务                          |
-| 链接与引用     | 编辑行内链接和引用式链接，跳转标题锚点，使用脚注                                    |
-| 代码块         | 选择代码语言、语法高亮编辑，一键复制代码                                            |
-| 数学公式       | 编写 LaTeX 行内公式和块级公式，并查看渲染结果                                       |
-| Mermaid 图表   | 在所见即所得模式中编辑 `mermaid` 代码块，支持编辑图表源码                       |
-| 文档结构       | 编辑 YAML Front Matter；单独一行输入 `[toc]`，生成可点击的标题目录                  |
-| 提示块         | GitHub 风格的 `NOTE`、`TIP`、`IMPORTANT`、`WARNING`、`CAUTION`                      |
-| 扩展行内格式   | 支持 `==高亮==`、`H~2~O` 下标与 `X^2^` 上标，默认开启                                 |
-| 表情与自动链接 | 使用表情短代码与补全，将直接输入的网址识别为链接                                    |
-| HTML 与媒体    | 支持范围内的行内 HTML、HTML 块、SVG、音频、视频与 iframe 嵌入，可就地编辑 HTML 源码 |
+| 类别 | 支持能力 |
+| :--- | :--- |
+| **日常排版** | 标题、粗体、斜体、删除线、行内代码、引用、嵌套列表与分割线 |
+| **表格与任务** | 可视化插入表格、增删行列与列对齐；任务列表复选框自适应标准与液态玻璃样式 |
+| **链接与脚注** | 行内链接与引用式链接、标题锚点跳转、可点击脚注定义与引用 |
+| **代码块** | 语言选择器、10 套深浅高亮主题、实时语法高亮与一键复制 |
+| **公式与图表** | LaTeX 行内与块级公式（KaTeX）、`mermaid` 流程图/时序图等实时渲染与源码编辑 |
+| **文档结构** | YAML Front Matter 卡片编辑；独立一行输入 `[toc]` 生成可点击标题目录 |
+| **提示块** | GitHub 风格 `NOTE`、`TIP`、`IMPORTANT`、`WARNING`、`CAUTION` 提示卡片 |
+| **扩展行内格式** | 支持 `==高亮==`、`H~2~O` 下标与 `X^2^` 上标 *（默认开启，可在设置中按需开关）* |
+| **表情与自动链接** | Emoji 短代码补全与纯文本网址自动识别 |
+| **HTML 与媒体** | 支持范围内的行内 HTML、HTML 块、SVG、音频、视频与 iframe 嵌入，可就地编辑源码 |
 
-可在「**偏好设置 → Markdown**」中按需调整扩展。高亮、下标和上标默认开启。媒体播放和远程嵌入的可用性取决于系统 WebView 与来源网站。
+<br />
 
-## 图片与资源
+## 工作区、Git、图片与导出
 
-让配图自然融入写作流程：
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>工作区与多标签</strong>
+      <ul>
+        <li>打开本地文件夹作为工作区，应用内新建、重命名、移动和删除文件或目录。</li>
+        <li>采用操作系统原生文件监听并支持自定义排除目录（始终忽略 <code>.git</code>）。</li>
+        <li>四档弹性压缩多标签栏，保持当前标签清晰可读；新建空白文档自动按 <code>new 1</code>、<code>new 2</code> 递增命名。</li>
+        <li>自动保存、本地会话恢复、单实例文件打开与外部修改冲突处理。</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>内置 Git 版本管理</strong>
+      <ul>
+        <li>通过命令面板直接克隆远程仓库。</li>
+        <li>查看文件差异、暂存与提交改动、切换分支、浏览提交历史并恢复历史文件。</li>
+        <li>获取并合并远程更新，遇到冲突可逐文件、逐冲突块处理或中止合并。</li>
+        <li>支持手动推送与可配置间隔的定时自动推送<em>（需系统已安装 Git）</em>。</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>图片与本地资源</strong>
+      <ul>
+        <li>本地插入、剪贴板粘贴截图、拖放图片文件或直接使用图片网址。</li>
+        <li>可视化拖拽缩放、预设比例、对齐方式以及替代文字/标题编辑。</li>
+        <li>复制到指定相对资源目录、批量复制/移动图片，或一键下载网络图片到本地。</li>
+        <li>支持按需配置外部上传程序，以及通过 YAML 为单篇文档指定图片规则。</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>多格式导出与在线更新</strong>
+      <ul>
+        <li>按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> 将当前文档（含未保存内容）导出为<strong>带样式 HTML</strong>、<strong>无样式 HTML</strong>、<strong>PNG</strong> 或 <strong>PDF</strong>，详见<a href="docs/markdown-guide.zh-CN.md#文件与导出">导出说明</a>。</li>
+        <li>「<strong>偏好设置 → 关于</strong>」内置签名校验在线更新，下载进度与更新说明清晰可见，重启后自动恢复编辑会话。</li>
+        <li>Windows 端可在「<strong>偏好设置 → 常规</strong>」按需开关<strong>硬件加速</strong>，在动画流畅度与低内存之间自由权衡。</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-- 从本地插入图片、粘贴截图、拖放图片文件，或直接使用图片网址。
-- 修改图片地址、替代文字与标题；拖动缩放或选择预设比例，恢复原始大小，调整对齐方式。
-- 保留图片原位置，或复制到指定资源文件夹；支持相对路径与单篇文档的图片根目录。
-- 批量复制、移动文档中的图片，或将网络图片下载到本地。
-- 按需配置外部上传程序；通过 YAML 元数据为单篇文档指定图片处理规则。
+<br />
 
-相关规则可在「**偏好设置 → 图片**」中调整。上传器是可选项，本地写作与本地图片无需配置上传服务。使用网络图片、远程嵌入或上传器时会访问相应网络服务。
+## 下载与快速开始
 
-## 开始使用
+前往 [**GitHub Releases**](https://github.com/sh3yee/lume/releases/latest) 下载适合你系统的安装包：
 
-1. 前往 [Releases 下载页面](https://github.com/sh3yee/lume/releases)，选择适合系统的安装包。Lume 面向 Windows、macOS（Apple Silicon / Intel）和 Linux，具体可用文件以各版本页面为准。
-2. 打开Markdown、代码或纯文本文件，新建一篇文档，或选择本地文件夹作为工作区。
-3. 在默认的所见即所得模式中开始写作。需要查看源码时，通过「偏好设置 → 编辑」或命令面板切换到源码视图。
-4. 首次保存新文档，选择文件位置；之后的修改会由桌面应用自动保存。
-5. 使用大纲跳转章节，再按习惯调整字体、排版与主题，找到舒适的写作状态。
+| 平台 | 安装包格式 | 应用内更新 |
+| :--- | :--- | :---: |
+| **Windows** *(x64)* | NSIS 安装程序（`.exe`）· MSI（`.msi`） | NSIS |
+| **macOS** *(Apple Silicon / Intel)* | DMG 镜像（`.dmg`） | 支持 |
+| **Linux** *(x64)* | AppImage · DEB · RPM | AppImage |
 
-Lume 以桌面应用为主要使用方式。浏览器预览提供基础编辑与下载保存；工作区管理、自动写回原文件和本地资源处理需要桌面环境。
+1. **安装并启动** — 打开 Lume，直接打开 Markdown / 代码文件，或选择本地文件夹作为工作区。
+2. **沉浸写作与导航** — 在默认所见即所得画布中开始写作，通过右侧大纲跳转章节，或按 <kbd>Ctrl</kbd>+<kbd>P</kbd> 呼出命令面板。
+3. **定制你的写作空间** — 按 <kbd>Ctrl</kbd>+<kbd>,</kbd> 打开偏好设置，自由切换标准 / 液态玻璃界面、代码高亮主题、字体排版与快捷键。
+
+<br />
 
 ## 常用快捷键
 
-| 操作                           | Windows / Linux           |
-| ------------------------------ | ------------------------- |
-| 新建文档                       | `Ctrl+T`                  |
-| 打开文件                       | `Ctrl+O`                  |
-| 保存 / 另存为                  | `Ctrl+S` / `Ctrl+Shift+S` |
-| 导出                           | `Ctrl+Alt+E`              |
-| 关闭当前文档                   | `Ctrl+W`                  |
-| 命令面板                       | `Ctrl+P`                  |
-| 偏好设置                       | `Ctrl+,`                  |
-| 显示 / 隐藏文件栏              | `Ctrl+Shift+E`            |
-| 显示 / 隐藏大纲与统计          | `Ctrl+Shift+O`            |
-| 文档内查找与替换（所见即所得） | `Ctrl+F`                  |
-| 插入图片                       | `Ctrl+Shift+I`            |
+以下为 Windows / Linux 默认绑定（macOS 请将 <kbd>Ctrl</kbd> 替换为 <kbd>Cmd</kbd>）。所有应用快捷键均可在「**偏好设置 → 快捷键**」自定义。
 
-以上为默认绑定，macOS 使用 `Command` 替代 `Ctrl`。应用快捷键可在「偏好设置 → 快捷键」修改，编辑器格式快捷键保持固定。专注模式和编辑模式切换均可从命令面板执行，也可自行绑定快捷键。
+| 操作 | 快捷键 | 操作 | 快捷键 |
+| :--- | :--- | :--- | :--- |
+| 新建文档 | <kbd>Ctrl</kbd> + <kbd>T</kbd> | 命令面板 | <kbd>Ctrl</kbd> + <kbd>P</kbd> |
+| 打开文件 | <kbd>Ctrl</kbd> + <kbd>O</kbd> | 偏好设置 | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
+| 保存 / 另存为 | <kbd>Ctrl</kbd> + <kbd>S</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | 切换文件栏 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> |
+| 关闭当前文档 | <kbd>Ctrl</kbd> + <kbd>W</kbd> | 切换大纲与统计 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> |
+| 导出文档 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>E</kbd> | 更改语言模式 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> |
+| 查找与替换 | <kbd>Ctrl</kbd> + <kbd>F</kbd> | 插入图片 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd> |
 
-## 项目状态与反馈
+*专注模式可通过命令面板随时切换，也可在设置中自行绑定快捷键。*
 
-Lume 目前处于早期开发阶段，仓库版本为 **0.8.5**，界面与编辑体验仍在持续调整。重要文档请保留独立备份，会话恢复只用于方便继续写作。
+<br />
 
-工作区全文搜索和最近文件记录尚未提供。后续主要集中在 WebDAV、Git、自托管存储，以及百度网盘、阿里云盘等可选同步方向；这些接入目前尚未提供，详见 [产品路线图](docs/roadmap.zh-CN.md)。
+## 技术栈与参与开发
 
-遇到问题或有新的想法，欢迎 [提交 Issue](https://github.com/sh3yee/lume/issues)。反馈时请尽量附上复现步骤、操作系统和必要截图，并移除示例中的私人内容。也欢迎参与改进，环境配置与开发细节请参阅 [开发说明](docs/development.zh-CN.md)。
+| 层级 | 核心技术 |
+| :--- | :--- |
+| **桌面与原生内核** | [Tauri 2](https://tauri.app/) · Rust · 原生文件监听（`notify`）· 签名在线更新 |
+| **前端与界面架构** | Vue 3 · TypeScript · CSS Design Tokens · WebGL 液态玻璃桥接 |
+| **编辑与渲染引擎** | Milkdown (ProseMirror) · CodeMirror 6 · Shiki · KaTeX · Mermaid |
+
+如需从源码构建或参与贡献，请参阅 [开发说明](docs/development.zh-CN.md) 与 [产品路线图](docs/roadmap.zh-CN.md)；遇到问题或有建议欢迎 [提交 Issue](https://github.com/sh3yee/lume/issues)。
+
+<br />
 
 ## 许可证
 
-Lume 采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)，允许在许可证条款下进行非商业使用、修改和分发。商业使用需要联系作者另行获得授权。
+> [!NOTE]
+> Lume 是一款采用 [**PolyForm Noncommercial License 1.0.0**](LICENSE.md) 的源码可见项目。
+> 允许在许可证条款下进行非商业使用、修改与分发；商业用途需联系作者另行授权。
 
-本项目属于采用非商业许可证的源码可见项目。
+<br />
 
----
-
-**Lume · 为文字留一束安静的光。**
+<div align="center">
+  <sub><strong>Lume</strong> · 为文字留一束安静的光。</sub>
+</div>

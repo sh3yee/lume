@@ -1,3 +1,4 @@
+import currentReleaseNotes from 'virtual:release-notes'
 import { appInfo } from '@/app/appInfo'
 import { t } from '@/app/i18n'
 import { readPreference, savePreference } from '@/app/preferences/preferenceStorage'
@@ -5,11 +6,6 @@ import { WELCOME_DOCUMENT_CONTENT, WELCOME_DOCUMENT_NAME } from './documentStore
 import type { StartupDocument } from './documentTypes'
 
 const LAST_STARTED_VERSION_KEY = 'lume-last-started-version'
-const releaseNotes = import.meta.glob<string>('/docs/releases/v*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-})
 
 export const getStartupDocument = (hasPreviousSession: boolean): StartupDocument | null => {
   const previousVersion = readPreference(LAST_STARTED_VERSION_KEY)
@@ -21,7 +17,7 @@ export const getStartupDocument = (hasPreviousSession: boolean): StartupDocument
     return { kind: 'welcome', name: WELCOME_DOCUMENT_NAME, content: WELCOME_DOCUMENT_CONTENT }
   }
 
-  const notes = releaseNotes[`/docs/releases/v${appInfo.version}.md`]?.trim()
+  const notes = currentReleaseNotes.trim()
   return {
     kind: 'release-notes',
     name: t('Lume v{0} 更新说明.md', appInfo.version),

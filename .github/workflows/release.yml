@@ -104,12 +104,10 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
-          $notesPath = Join-Path 'docs/releases' "$env:RELEASE_TAG.md"
-          $notes = if (Test-Path -LiteralPath $notesPath) {
-            Get-Content -LiteralPath $notesPath -Raw -Encoding utf8
-          } else {
-            "此版本由 GitHub Actions 自动构建。`n`n本项目采用 PolyForm Noncommercial License 1.0.0，仅允许非商业用途。"
-          }
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          node scripts/release-notes.mjs $env:RELEASE_TAG --github --out $notesPath
+          if ($LASTEXITCODE -ne 0) { throw '提取发布说明失败。' }
+          $notes = (Get-Content -LiteralPath $notesPath -Raw -Encoding utf8).TrimEnd("`r", "`n")
           $delimiter = [guid]::NewGuid().ToString()
           Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "body<<$delimiter`n$notes`n$delimiter" -Encoding utf8
 

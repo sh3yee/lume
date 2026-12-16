@@ -1,158 +1,274 @@
-<p align="center">
-  <img src="docs/assets/logo.png" width="88" alt="Lume icon" />
+<div align="center">
+
+<img src="docs/assets/logo.png" width="96" alt="Lume" />
+
+<h1>Lume</h1>
+
+<p><strong>A quiet light for your words.</strong></p>
+
+<p>
+  A local-first desktop Markdown &amp; code editor built with <strong>Tauri 2</strong>, <strong>Rust</strong>, and <strong>Vue 3</strong> —<br />
+  combining Typora-style WYSIWYG writing, Liquid Glass aesthetics, and fast native performance.
 </p>
 
-<h1 align="center">Lume</h1>
-
-<p align="center"><strong>A quiet space for your words.</strong></p>
-
-<p align="center">A desktop Markdown editor for personal writing, everyday notes, and local knowledge.</p>
-
-<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
-
-<p align="center">
-  <a href="https://github.com/sh3yee/lume/releases">Download</a> ·
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#getting-started">Getting started</a> ·
-  <a href="docs/markdown-guide.md">Guide</a> ·
-  <a href="https://github.com/sh3yee/lume/issues">Feedback</a>
+<p>
+  <a href="https://github.com/sh3yee/lume/releases/latest">
+    <img src="https://img.shields.io/github/v/release/sh3yee/lume?style=flat&label=release&color=f59e0b&labelColor=1f2328" alt="Latest Release" />
+  </a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-475569?style=flat&labelColor=1f2328" alt="Platforms" />
+  <img src="https://img.shields.io/badge/built%20with-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20Vue%203-0f766e?style=flat&labelColor=1f2328" alt="Tech Stack" />
+  <a href="LICENSE.md">
+    <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-64748b?style=flat&labelColor=1f2328" alt="License" />
+  </a>
 </p>
 
-![Status: early development](https://img.shields.io/badge/status-early_development-d98b2b?style=flat-square)
-![Local first](https://img.shields.io/badge/documents-local_first-4f7f6f?style=flat-square)
-![Markdown](https://img.shields.io/badge/format-Markdown-5d6673?style=flat-square)
+<p>
+  <strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-Lume works directly with ordinary Markdown files on your device. No account is required to write, and your documents remain readable and portable. Use it to capture an idea, organize reading notes, or work through a longer article at your own pace.
+<p>
+  <a href="https://github.com/sh3yee/lume/releases/latest"><strong>Download</strong></a> &nbsp;·&nbsp;
+  <a href="#highlights">Highlights</a> &nbsp;·&nbsp;
+  <a href="#interface-preview">Preview</a> &nbsp;·&nbsp;
+  <a href="#code-editing--themes">Code &amp; Themes</a> &nbsp;·&nbsp;
+  <a href="#markdown-support">Markdown</a> &nbsp;·&nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp;
+  <a href="docs/markdown-guide.md">Guide</a>
+</p>
 
-## Screenshots
+<br />
 
-**Write directly on the page.** Keep open documents on the left and your outline on the right, with room for the text in between.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lume-dark.jpg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/lume-light.jpg" />
+  <img src="docs/assets/lume-light.jpg" alt="Lume workspace preview" width="100%" />
+</picture>
 
-![Lume light theme: WYSIWYG writing, document list, and heading outline](docs/assets/lume-light.jpg)
+<sub><i>Automatically adapts to your GitHub theme. Local-first, account-free, and plain files on disk.</i></sub>
+
+</div>
+
+<br />
+
+## Highlights
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Focused WYSIWYG Writing</h3>
+      <p>
+        Write directly on a clean, full-bleed paper canvas. Format effortlessly with Markdown shortcuts, a contextual selection toolbar, slash-free natural typing, and in-place editing for links, footnotes, formulas, tables, and inline HTML.
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Liquid Glass &amp; Standard UI</h3>
+      <p>
+        Switch freely between <strong>Standard</strong> and <strong>Liquid Glass</strong> interface styles independently of Light, Dark, or System themes — featuring frosted floating sidebars, outline islands, concentric menus, and adaptive glass controls.
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Dedicated Code Mode &amp; 10 Themes</h3>
+      <p>
+        Open and edit 20+ code and plain-text formats with syntax highlighting, folding, multi-cursor editing, regex search, and large-file mode. Includes <strong>10 paired Light/Dark syntax themes</strong> with full 13-token semantic coloring.
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Local Workspace &amp; Built-in Git</h3>
+      <p>
+        Treat any folder as a workspace with native OS file watching, customizable directory exclusions, elastic multi-tab compression, autosave, and crash recovery. Manage Git repos end-to-end: clone, diff, commit, branch, resolve conflicts, and auto-push.
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Fast, Lean &amp; Tunable</h3>
+      <p>
+        Built on Tauri 2 + Rust with lazy-loaded modules, incremental editor caching, viewport-deferred code blocks and images, native filesystem events, Windows minimized low-memory mode, and an optional Windows hardware acceleration toggle.
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Images, Export &amp; Auto-Updates</h3>
+      <p>
+        Paste screenshots, drag local images, resize visually, manage relative asset folders, or batch-localize remote images. Export to styled/clean HTML, PNG, or PDF, and stay up to date with signed in-app updates.
+      </p>
+    </td>
+  </tr>
+</table>
+
+<br />
+
+## Interface Preview
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/lume-light.jpg" alt="Lume Light Theme" />
+      <br />
+      <sub><strong>Light Theme</strong> — Clean paper canvas, sidebar tree, and live outline</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/lume-dark.jpg" alt="Lume Dark Theme" />
+      <br />
+      <sub><strong>Dark Theme</strong> — Low-glare neutral dark palette with translucent panels</sub>
+    </td>
+  </tr>
+</table>
 
 <details>
-<summary>Dark theme and preferences</summary>
+<summary><strong>Preferences panel preview</strong></summary>
 
-Choose light, dark, or system appearance. Translucent side panels frame the writing area in both themes.
+<br />
 
-![Lume dark theme with document navigation and outline](docs/assets/lume-dark.jpg)
+<p align="center">
+  <img src="docs/assets/lume-preferences.jpg" alt="Lume Preferences" width="90%" />
+</p>
 
-Adjust language, typography, editing layout, Markdown extensions, and image preferences in one place.
-
-![Lume preferences: language and writing typography](docs/assets/lume-preferences.jpg)
+Organize every setting across **General · Appearance · Typography · Markdown · Code · Images · Git · Shortcuts · About** in a grouped card layout, with instant live previews for typography, interface text, and code themes.
 
 </details>
 
-Screenshots were captured from the current browser preview with an English interface and sample document.
+<br />
 
-## Features
+## Code Editing & Themes
 
-### Write the way you prefer
+Open common source and config files directly alongside your Markdown notes — **TypeScript, JavaScript, Rust, Python, Go, Java, C/C++, HTML, CSS, SCSS, Vue, JSON, YAML, TOML, SQL, XML, Shell, PowerShell, Dockerfile**, and plain text.
 
-- **WYSIWYG editing** — Edit formatted text directly. Use Markdown input, the selection toolbar, or context menus to format and insert content.
-- **Source and code editing** includes syntax highlighting, folding, multiple cursors, regex search and replace, and line ending conversion. Choose a language from the status bar or command palette.
-- **Focus mode** — Hide the file panel, outline, and document tabs to make more room for writing.
-- **Comfortable typography** — Choose the writing font, size, line spacing, and page width. Set interface fonts and outline size separately.
-- **Your preferred appearance** — Light, dark, and system themes, plus Simplified Chinese and English interfaces. Document tabs and the status bar can be hidden independently.
-- **Custom application shortcuts** — Search, change, clear, or reset file and view shortcuts under **Preferences → Shortcut**. Changes take effect immediately and are saved locally.
+- **Smart editing**: Line numbers, code folding, bracket matching, auto-close pairs, active line highlight, whitespace rendering, multi-cursor editing, line move/comment shortcuts, regex find & replace, LF/CRLF switching, and automatic lightweight **Large File Mode**.
+- **Consistent 13-token semantic highlighting**: Applied uniformly across Markdown code blocks, Code Editor Mode, and HTML/PDF export, with an option to **keep dark code blocks in light mode**.
 
-### Keep your documents close
+| Theme | Aesthetic | Theme | Aesthetic |
+| :--- | :--- | :--- | :--- |
+| **One Pro** | Classic balanced *(Default)* | **GitHub** | Crisp high contrast |
+| **Apple Xcode** | Native Apple feel | **Rosé Pine** | Warm ink & paper |
+| **Catppuccin** | Soft pastel tones | **Nord** | Arctic cool blue |
+| **Tokyo Night** | Modern neon dusk | **Dracula** | Vivid contrast |
+| **Vitesse** | Minimal & airy | **Gruvbox** | Retro warm paper |
 
-- **Local folders as workspaces** — Browse a file tree and create, rename, move, or delete files and folders without leaving the app.
-- **Multiple documents** — Switch between tabs or the open-document list; drag tabs to reorder them and see which documents have unsaved changes.
-- **Autosave** — In the desktop app, documents with a save location are automatically written back to their files. Save new drafts once to choose a location.
-- **Session recovery** — Open documents and draft contents are stored locally so you can continue after reopening the app.
-- **External change handling** — Detect changes in the open workspace and choose how to handle conflicting edits or deleted files.
-- **Git version control** — Clone a repository from the command palette or open Version control from the branch icon in the file sidebar. Stage and commit changes, switch branches, browse history, restore files, fetch and apply remote updates, resolve merge conflicts, and push commits manually or on a schedule. Requires system Git.
+*Every preset ships with carefully tuned Light and Dark pairs plus an interactive swatch grid & live TypeScript preview under **Preferences → Code**.*
 
-### Find your place
+<br />
 
-- **Outline navigation** — Jump to headings from the right panel; drag either side panel to adjust its width.
-- **Document search** — Find, replace, and highlight text matches in WYSIWYG mode.
-- **Command palette** — Create, open, and save documents, switch views, toggle focus mode, and run image commands from the keyboard.
-- **Writing statistics** — Check words, characters, lines, and estimated reading time in the statistics panel; the status bar also shows cursor position.
+## Markdown Support
 
-### Share your writing
+See the full [Markdown Guide](docs/markdown-guide.md) for syntax examples and editor interactions.
 
-Export the current document, including unsaved edits, as styled HTML, unstyled HTML, or a PNG image. PDF export opens the system print dialog, where you can choose **Save as PDF**. Open **Export…** from the command palette or the title-bar context menu, or press `Ctrl+Alt+E`. See the [guide](docs/markdown-guide.md#export-a-document) for format details and resource limits.
+| Category | Capabilities |
+| :--- | :--- |
+| **Core Formatting** | Headings, bold, italic, strikethrough, inline code, blockquotes, nested lists, and horizontal rules |
+| **Tables & Tasks** | Visual table insertion, row/column editing, column alignment, and interactive task checkboxes (Standard & Liquid Glass) |
+| **Links & Footnotes** | Inline and reference links, heading anchor jumps, and clickable footnotes |
+| **Code Blocks** | Language picker, 10 paired syntax themes, live highlighting, and one-click copy |
+| **Math & Diagrams** | Inline & block LaTeX equations (KaTeX) and live `mermaid` diagram blocks |
+| **Document Structure** | YAML Front Matter cards and standalone `[toc]` clickable table of contents |
+| **GitHub Callouts** | Styled `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, and `CAUTION` alert blocks |
+| **Extended Inline** | `==Highlight==`, `H~2~O` subscript, and `X^2^` superscript *(enabled by default; toggleable in Preferences)* |
+| **Emoji & Auto-links** | Emoji shortcode completion and automatic plain URL detection |
+| **HTML & Media** | Supported inline HTML, HTML blocks, SVG, audio, video, and iframe embeds with in-place HTML editing |
 
-## Markdown support
+<br />
 
-For syntax examples, editing interactions, and differences between modes, see the [Markdown guide](docs/markdown-guide.md).
+## Workspace, Git, Images & Export
 
-| Content                   | What you can do                                                                                                   |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Everyday formatting       | Headings, bold, italic, strikethrough, inline code, quotes, nested lists, and horizontal rules                    |
-| Tables and tasks          | Insert tables, edit rows and columns, set column alignment, and check off tasks in WYSIWYG mode                   |
-| Links and references      | Edit inline and reference links, follow heading anchors, and work with footnotes                                  |
-| Code                      | Choose a code language, edit with syntax highlighting, and copy a code block                                      |
-| Math                      | Write inline and block LaTeX equations and view their rendered form                                               |
-| Mermaid                   | Edit `mermaid` code blocks in WYSIWYG mode; write diagram definitions in source mode                                 |
-| Document structure        | Edit YAML front matter and insert a clickable heading list with a standalone `[toc]` marker                       |
-| Alerts                    | Use GitHub-style `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, and `CAUTION` blocks                                      |
-| Extra inline formatting   | Use `==highlight==`, `H~2~O` subscripts, and `X^2^` superscripts, enabled by default                                |
-| Emoji and automatic links | Use emoji shortcodes and completion, and recognize plain URLs as links                                            |
-| HTML and media            | Work with supported inline HTML, HTML blocks, SVG, audio, video, and iframe embeds; edit the HTML source in place |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Workspace &amp; Tabs</strong>
+      <ul>
+        <li>Open any local folder; create, rename, move, and delete files in-app.</li>
+        <li>Native OS filesystem watcher with customizable excluded folders (always ignores <code>.git</code>).</li>
+        <li>Four-tier elastic multi-tab bar keeps the active tab readable and auto-names new drafts (<code>new 1</code>, <code>new 2</code>).</li>
+        <li>Autosave, session recovery, single-instance file opening, and external conflict resolution.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Built-in Git Workflow</strong>
+      <ul>
+        <li>Clone repositories directly from the Command Palette.</li>
+        <li>Inspect file diffs, stage &amp; commit changes, switch branches, browse commit history, and restore files.</li>
+        <li>Fetch &amp; merge remote updates with per-hunk conflict resolution.</li>
+        <li>Manual push or configurable scheduled auto-push <em>(requires system Git)</em>.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Images &amp; Assets</strong>
+      <ul>
+        <li>Insert local images, paste screenshots, drag &amp; drop files, or embed URLs.</li>
+        <li>Visual drag-to-resize, scale presets, alignment controls, alt/title editing.</li>
+        <li>Copy to custom relative asset folders, batch copy/move, or download remote images locally.</li>
+        <li>Optional external uploader and per-document YAML rules.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Export &amp; Updates</strong>
+      <ul>
+        <li>Export documents (including unsaved edits) as <strong>Styled HTML</strong>, <strong>Unstyled HTML</strong>, <strong>PNG</strong>, or <strong>PDF</strong> via system print (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>). See <a href="docs/markdown-guide.md#files-and-export">export details</a>.</li>
+        <li>Signed in-app updates under <strong>Preferences → About</strong> with release notes preview and session preservation on restart.</li>
+        <li>Windows-only <strong>Hardware Acceleration</strong> toggle under <strong>Preferences → General</strong> to balance smoothness vs. memory.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-Under **Preferences → Markdown**, you can adjust optional extensions. Highlight, subscript, and superscript are on by default. Media playback and remote embeds depend on the system webview and the source website.
+<br />
 
-## Images and assets
+## Installation & Getting Started
 
-Bring illustrations into your writing without interrupting the flow:
+Download the latest installer from [**GitHub Releases**](https://github.com/sh3yee/lume/releases/latest):
 
-- Insert local images, paste screenshots, drag and drop image files, or use an image URL.
-- Edit the source, alt text, and title. Resize by dragging or choosing a scale preset, restore the original size, and set alignment.
-- Keep images where they are or copy them to a chosen asset folder. Use relative paths and document-specific image roots.
-- Copy or move document images in batches, or download remote images for local use.
-- Optionally configure an external uploader. Individual documents can override image handling through YAML metadata.
+| Platform | Installers | In-App Auto-Update |
+| :--- | :--- | :---: |
+| **Windows** *(x64)* | NSIS Installer (`.exe`) · MSI (`.msi`) | NSIS |
+| **macOS** *(Apple Silicon & Intel)* | DMG (`.dmg`) | Yes |
+| **Linux** *(x64)* | AppImage · DEB · RPM | AppImage |
 
-Set these rules under **Preferences → Images**. An uploader is optional; local writing and local images do not require one. Remote images, embeds, and uploaders use a network connection when used.
+1. **Install & Launch** — Open Lume, then open a Markdown/code file or choose a local folder as your workspace.
+2. **Write & Navigate** — Write in WYSIWYG mode, jump across headings via the right outline, or press <kbd>Ctrl</kbd>+<kbd>P</kbd> for the Command Palette.
+3. **Make It Yours** — Open **Preferences** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) to switch between Standard and Liquid Glass styles, pick a code theme, or tune typography and shortcuts.
 
-## Getting started
+<br />
 
-1. Visit [Releases](https://github.com/sh3yee/lume/releases) and choose an installer for your system. Lume targets Windows, macOS (Apple Silicon and Intel), and Linux; check each release for available assets.
-2. Open a Markdown, code, or plain text file, create a document, or open a local folder as your workspace.
-3. Start writing in the default WYSIWYG mode. Use **Preferences → Editor** or the command palette to switch to source mode.
-4. Save a new document to choose its file location. Subsequent edits to saved files are autosaved in the desktop app.
-5. Use the outline to navigate, or adjust typography and appearance in preferences to settle into your writing space.
+## Keyboard Shortcuts
 
-Lume is a desktop application. The browser preview offers basic editing and download-based saving; workspace management, autosave to original files, and local asset processing require the desktop app.
+Default bindings for Windows / Linux (use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd> on macOS). Customize any application shortcut under **Preferences → Shortcuts**.
 
-## Keyboard shortcuts
+| Action | Shortcut | Action | Shortcut |
+| :--- | :--- | :--- | :--- |
+| New document | <kbd>Ctrl</kbd> + <kbd>T</kbd> | Command palette | <kbd>Ctrl</kbd> + <kbd>P</kbd> |
+| Open file | <kbd>Ctrl</kbd> + <kbd>O</kbd> | Preferences | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
+| Save / Save As | <kbd>Ctrl</kbd> + <kbd>S</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Toggle file sidebar | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> |
+| Close document | <kbd>Ctrl</kbd> + <kbd>W</kbd> | Toggle outline & stats | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> |
+| Export document | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>E</kbd> | Change language mode | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> |
+| Find & replace | <kbd>Ctrl</kbd> + <kbd>F</kbd> | Insert image | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd> |
 
-| Action                        | Windows / Linux           |
-| ----------------------------- | ------------------------- |
-| New document                  | `Ctrl+T`                  |
-| Open file                     | `Ctrl+O`                  |
-| Save / Save As                | `Ctrl+S` / `Ctrl+Shift+S` |
-| Export                        | `Ctrl+Alt+E`              |
-| Close current document        | `Ctrl+W`                  |
-| Command palette               | `Ctrl+P`                  |
-| Preferences                   | `Ctrl+,`                  |
-| Toggle file panel             | `Ctrl+Shift+E`            |
-| Toggle outline and statistics | `Ctrl+Shift+O`            |
-| Find and replace (WYSIWYG)    | `Ctrl+F`                  |
-| Insert image                  | `Ctrl+Shift+I`            |
+*Focus Mode can be toggled via the Command Palette or bound to a custom shortcut.*
 
-These are the default bindings. On macOS, use `Command` instead of `Ctrl`. Customize application bindings under **Preferences → Shortcut**; editor formatting shortcuts are fixed. Focus mode and editing-mode switching are available in the command palette and can be assigned shortcuts.
+<br />
 
-## Status and feedback
+## Tech Stack & Development
 
-Lume is in early development; the current repository version is **0.8.5**. The interface and editing behavior continue to evolve. Keep independent backups of important documents; session recovery is a convenience, not a backup system.
+| Layer | Technologies |
+| :--- | :--- |
+| **Desktop & Core** | [Tauri 2](https://tauri.app/) · Rust · Native FS Watcher (`notify`) · Signed Updater |
+| **Frontend & UI** | Vue 3 · TypeScript · CSS Design Tokens · WebGL Liquid Glass Bridge |
+| **Editors & Rendering** | Milkdown (ProseMirror) · CodeMirror 6 · Shiki · KaTeX · Mermaid |
 
-The English interface is available, but its audience and usage are still uncertain, so it has had less real-world validation. Some layouts may not yet accommodate longer English labels: text can be clipped, wrap awkwardly, or outgrow a button or input. Reports and screenshots of these issues are welcome and will help guide further English-language improvements.
+Want to build from source or contribute? Check the [Development Guide](docs/development.md) and [Product Roadmap](docs/roadmap.md), or [open an issue](https://github.com/sh3yee/lume/issues) to share feedback.
 
-Workspace-wide full-text search and recent-file history are not yet available. Future work will mainly focus on optional WebDAV and Git sync, self-hosted storage, and Baidu Netdisk / Alibaba Cloud Drive integrations. These integrations are planned, not currently available; see the [roadmap](docs/roadmap.md).
-
-Found a problem or have an idea? [Open an issue](https://github.com/sh3yee/lume/issues) with the steps to reproduce, your operating system, and a screenshot where helpful. Please remove private content from examples. Contributions are welcome; setup and development details live in the [development guide](docs/development.md).
+<br />
 
 ## License
 
-Lume is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Noncommercial use, modification, and redistribution are permitted under its terms. Commercial use requires a separate license from the author.
+> [!NOTE]
+> Lume is a source-available project licensed under the [**PolyForm Noncommercial License 1.0.0**](LICENSE.md).
+> Noncommercial use, modification, and redistribution are permitted under its terms. Commercial use requires a separate license from the author.
 
-This is a source-available project with a noncommercial license.
+<br />
 
----
-
-**Lume · A quiet light for your words.**
+<div align="center">
+  <sub><strong>Lume</strong> · A quiet light for your words.</sub>
+</div>
