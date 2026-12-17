@@ -524,6 +524,8 @@ const handleReleaseNotesClick = (event: MouseEvent) => {
   min-height: 32px;
 }
 
+/* 更新进度在系统关闭动画时仍保留旋转，覆盖玻璃组件默认的呼吸效果。 */
+.lume-about__update-controls :deep([data-glass-spin]),
 .lume-about__spinner {
   animation: lume-about-spin 1s linear infinite;
 }
@@ -539,6 +541,4 @@ const handleReleaseNotesClick = (event: MouseEvent) => {
     flex-wrap: wrap;
   }
 }
-
-/* 检查与下载的图标是进度反馈，系统关闭动画时也保留旋转。 */
 </style>
