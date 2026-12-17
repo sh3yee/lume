@@ -83,7 +83,6 @@ const LEGACY_NORMALIZED_WELCOME_CONTENT = NORMALIZED_WELCOME_CONTENT.replace(
   '$1\n\n',
 )
 
-let documentSequence = 0
 const UNTITLED_NAME_PATTERN = /^new (\d+)$/i
 const LEGACY_UNTITLED_NAMES = new Set(['未命名文档', 'Untitled document'])
 
@@ -105,9 +104,8 @@ function createDocumentRecord(
   path: string | null = null,
   existingDocuments: readonly OpenDocument[] = [],
 ): OpenDocument {
-  documentSequence += 1
   return {
-    id: `document-${documentSequence}`,
+    id: `document-${crypto.randomUUID()}`,
     kind,
     name: name ?? nextUntitledDocumentName(existingDocuments),
     path,
@@ -127,20 +125,12 @@ const documentEditRevisions = new Map<string, number>()
 let closeQueueCompletion: ((completed: boolean) => void) | null = null
 let sessionHydrated = false
 
-function syncDocumentSequence() {
-  documentSequence = documents.value.reduce((maximum, document) => {
-    const sequence = Number(document.id.match(/^document-(\d+)$/)?.[1] ?? 0)
-    return Math.max(maximum, sequence)
-  }, documentSequence)
-}
-
 /** 使用外部 Repository 恢复的快照初始化 Store，仅首次调用生效。 */
 function hydrateDocumentSession(session: DocumentSession | null) {
   if (sessionHydrated) return
   sessionHydrated = true
   if (!session) return
   documents.value = session.documents
-  syncDocumentSequence()
   for (const document of documents.value) {
     const legacyDocument = document.kind === undefined
     if (
@@ -273,7 +263,8 @@ const stats = computed<DocumentStats>(() => calculateDocumentStats(content.value
 
 function updateCursor(line: number, column: number) {
   const doc = activeDocument.value
-  if (doc && (doc.cursor.line !== line || doc.cursor.column !== column)) doc.cursor = { line, column }
+  if (doc && (doc.cursor.line !== line || doc.cursor.column !== column))
+    doc.cursor = { line, column }
 }
 
 function updateDocumentCursor(id: string, line: number, column: number) {
@@ -502,6 +493,8 @@ const completeDocumentSave = (
   if (!document) return
   if (document.content === sourceContent) document.content = saved.content
   refreshFileMode(document, saved.name)
+  delete document.originalPath
+  delete document.draftTitle
   document.name = saved.name
   document.path = saved.path
   document.kind = 'file'

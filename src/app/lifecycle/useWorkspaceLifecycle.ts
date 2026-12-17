@@ -33,6 +33,7 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
   const {
     documents,
     closeDocument,
+    pendingCloseDocument,
     updateDocumentContent,
     updateDocumentMetadata,
     completeDocumentSave,
@@ -103,6 +104,7 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
       }
       try {
         const diskDocument = await readWorkspaceDocument(change.path)
+        flushDocumentEdits()
         if (diskDocument.content === document.content) {
           updateDocumentMetadata(document.id, { isDirty: false })
         } else if (document.isDirty) {
@@ -133,6 +135,7 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
     if (!conflict || conflict.kind === 'deleted') return
     try {
       const file = await readWorkspaceDocument(conflict.path)
+      if (workspace.externalConflict.value !== conflict) return
       updateDocumentContent(conflict.documentId, file.content, false)
       updateDocumentMetadata(conflict.documentId, { isDirty: false })
       workspace.setExternalConflict(null)
@@ -150,6 +153,7 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
       } else {
         try {
           const file = await readWorkspaceDocument(conflict.path)
+          if (workspace.externalConflict.value !== conflict) return
           const document = documents.value.find((item) => item.id === conflict.documentId)
           if (document) document.savedContent = file.content
         } catch (error) {
@@ -183,6 +187,7 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
         if (disposed) break
         if (root && (!document.path || !isDocumentInDirectory(document.path, root))) continue
         if (
+          pendingCloseDocument.value?.id === document.id ||
           !document.path ||
           !document.isDirty ||
           isGitConflictPath(document.path) ||
@@ -191,11 +196,27 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
           continue
         const snapshot = { ...document }
         try {
-          if (!recreateDeletedDocuments.has(document.id)) {
+          if (recreateDeletedDocuments.has(document.id)) {
+            const restored = await readWorkspaceDocument(document.path).catch((error: unknown) => {
+              if (error instanceof PlatformError && error.kind === 'NotFound') return null
+              throw error
+            })
+            if (restored) {
+              recreateDeletedDocuments.delete(document.id)
+              workspace.setExternalConflict({
+                documentId: document.id,
+                fileName: document.name,
+                path: document.path,
+                kind: 'modified',
+              })
+              continue
+            }
+          } else {
             const diskDocument = await readWorkspaceDocument(document.path)
             if (
               disposed ||
               !documents.value.some((item) => item.id === document.id) ||
+              pendingCloseDocument.value?.id === document.id ||
               !document.isDirty ||
               document.path !== snapshot.path ||
               document.content !== snapshot.content ||
@@ -222,6 +243,7 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
             !documents.value.some((item) => item.id === document.id) ||
             document.path !== snapshot.path ||
             document.content !== snapshot.content ||
+            pendingCloseDocument.value?.id === document.id ||
             workspace.hasDocumentConflict(document.id)
           )
             continue
@@ -239,6 +261,20 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
           workspace.setAutoSaveError(saveErrors.values().next().value ?? null)
           recreateDeletedDocuments.delete(document.id)
         } catch (error) {
+          if (
+            error instanceof PlatformError &&
+            error.kind === 'NotFound' &&
+            document.path === snapshot.path &&
+            document.path
+          ) {
+            workspace.setExternalConflict({
+              documentId: document.id,
+              fileName: document.name,
+              path: document.path,
+              kind: 'deleted',
+            })
+            continue
+          }
           const message = getWorkspaceErrorMessage(error, t('无法保存文件'))
           const previousError = saveErrors.get(document.id)
           saveErrors.set(document.id, message)
@@ -350,7 +386,10 @@ export function useWorkspaceLifecycle(showMessage: (message: string) => void) {
     { immediate: true },
   )
   const stopAutoSaveWatch = watch(
-    () => documents.value.map(({ id, path, content, isDirty }) => [id, path, content, isDirty]),
+    () => [
+      pendingCloseDocument.value?.id,
+      ...documents.value.map(({ id, path, content, isDirty }) => [id, path, content, isDirty]),
+    ],
     () => {
       for (const id of saveErrors.keys()) {
         if (!documents.value.some((document) => document.id === id && document.isDirty)) {

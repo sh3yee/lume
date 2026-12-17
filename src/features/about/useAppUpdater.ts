@@ -14,7 +14,7 @@ type UpdateStatus =
 
 const updaterKey: InjectionKey<ReturnType<typeof provideAppUpdater>> = Symbol('app-updater')
 
-export const provideAppUpdater = (beforeInstall: () => void) => {
+export const provideAppUpdater = (beforeInstall: () => Promise<void>) => {
   const status = shallowRef<UpdateStatus>('idle')
   const update = shallowRef<AppUpdate | null>(null)
   const progress = shallowRef<UpdateDownloadProgress>({ downloaded: 0, total: null })
@@ -60,14 +60,15 @@ export const provideAppUpdater = (beforeInstall: () => void) => {
   const install = async () => {
     if (status.value !== 'ready') return
     error.value = ''
+    status.value = 'installing'
     // 暂存失败时保留下载结果，让用户处理存储问题后再重试。
     try {
-      beforeInstall()
+      await beforeInstall()
     } catch (reason) {
+      status.value = 'ready'
       error.value = reason instanceof Error ? reason.message : t('无法暂存文档，已取消安装更新。')
       return
     }
-    status.value = 'installing'
     try {
       await installUpdate()
     } catch (reason) {

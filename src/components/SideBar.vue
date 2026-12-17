@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** SideBar - 标签与工作区资源管理器。 */
+import DraftList from './DraftList.vue'
 import { t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useInterfacePreference } from '@/app/preferences/useInterfacePreference'
@@ -401,6 +402,7 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
+      <DraftList v-if="isTauri()" />
       <div
         v-if="documents.length > 0"
         class="lume-sidebar__workspace-divider"
@@ -550,7 +552,8 @@ onBeforeUnmount(() => {
   </aside>
 </template>
 
-<style scoped>
+<!-- 标签与草稿共用 lume-sidebar 命名空间下的分组、文档行和菜单样式。 -->
+<style>
 .lume-sidebar {
   min-width: 0;
   display: flex;

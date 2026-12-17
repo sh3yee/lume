@@ -28,6 +28,11 @@ export interface OpenDocument {
   detectedLanguage?: string
   editorView?: 'source' | 'wysiwyg'
   richScrollTop?: number
+  richSelection?: { anchor: number; head: number }
+  sourceSelection?: { anchor: number; head: number }
+  sourceScroll?: { left: number; top: number }
+  draftTitle?: string
+  originalPath?: string
   lineEnding?: '\n' | '\r\n'
   kind?: DocumentKind
   name: string

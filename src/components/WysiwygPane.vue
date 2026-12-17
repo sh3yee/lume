@@ -12,6 +12,7 @@ import { language, t } from '@/app/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check } from 'lucide-vue-next'
 import { editorViewCtx, parserCtx, serializerCtx, type Editor } from '@milkdown/kit/core'
+import { TextSelection } from '@milkdown/kit/prose/state'
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { useDocument } from '@composables/useDocument'
@@ -231,7 +232,15 @@ const synchronizeMarkdown = (markdown: string, view: EditorView | null) => {
   if (findReplaceOpen.value && view) syncFindMatches(view)
 }
 
+let checkpoint: ReturnType<typeof setTimeout> | undefined
+function captureScroll() {
+  if (editorRef.value?.parentElement)
+    boundRecord.richScrollTop = editorRef.value.parentElement.scrollTop
+}
 const flushPendingMarkdown = () => {
+  clearTimeout(checkpoint)
+  checkpoint = undefined
+  captureScroll()
   if (transferringCode) return
   const markdown = getPendingEditorMarkdown(editor, synchronizedDoc)
   if (markdown === null) return
@@ -479,6 +488,17 @@ onMounted(async () => {
         const input = typedDraftCode(observedDoc, view.state.doc, view.state.selection.head)
         if (input) transferCode(input)
       }
+      if (editor && observedDoc !== view.state.doc && !checkpoint) {
+        checkpoint = setTimeout(() => {
+          flushPendingMarkdown()
+          void persistDocumentSession()
+        }, 3000)
+      }
+      if (editor) {
+        const { anchor, head } = view.state.selection
+        if (anchor !== boundRecord.richSelection?.anchor || head !== boundRecord.richSelection.head)
+          boundRecord.richSelection = { anchor, head }
+      }
       observedDoc = view.state.doc
       invalidateMenuTarget(view)
       selectionControls.schedule(view)
@@ -495,7 +515,7 @@ onMounted(async () => {
         content.value
       return resolveEditorImageSource(
         src,
-        activeDocument.value?.path ?? null,
+        activeDocument.value?.path ?? activeDocument.value?.originalPath ?? null,
         activeDocument.value?.id ?? '',
         currentContent,
       )
@@ -506,7 +526,7 @@ onMounted(async () => {
         content.value
       return resolveHtmlResourceUrl(
         src,
-        activeDocument.value?.path ?? null,
+        activeDocument.value?.path ?? activeDocument.value?.originalPath ?? null,
         activeDocument.value?.id ?? '',
         getDocumentImageOptions(markdown),
       )
@@ -551,6 +571,18 @@ onMounted(async () => {
   )
     editor.action((ctx) => ctx.get(editorViewCtx).focus())
 
+  const selection = boundRecord.richSelection
+  if (selection)
+    editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx)
+      const { doc, tr } = view.state
+      const { anchor, head } = selection
+      if (Math.min(anchor, head) >= 0 && Math.max(anchor, head) <= doc.content.size)
+        view.dispatch(
+          tr.setSelection(TextSelection.between(doc.resolve(anchor), doc.resolve(head))),
+        )
+    })
+  editorRef.value?.parentElement?.addEventListener('scroll', captureScroll, { passive: true })
   if (editorRef.value?.parentElement)
     editorRef.value.parentElement.scrollTop = boundRecord.richScrollTop ?? 0
   window.addEventListener('pointerdown', handleWindowPointerDown)
@@ -594,7 +626,8 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  boundRecord.richScrollTop = editorRef.value?.parentElement?.scrollTop
+  editorRef.value?.parentElement?.removeEventListener('scroll', captureScroll)
+  captureScroll()
   // 模式或标签切换时，补齐 Milkdown 防抖回调尚未写入 Store 的编辑。
   flushPendingMarkdown()
   unregisterDocumentFlush()

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {
+  restoreTabs,
+  retainChanges,
+  archiveOnClose,
+  showDraftsRequest,
+} from '@/app/preferences/sessionPreferences'
 import { language, languageOptions, setLanguage, t } from '@/app/i18n'
 import { useHardwareAcceleration } from '@/app/preferences/useHardwareAcceleration'
 import { isTauri } from '@/platform/tauri/client'
@@ -38,6 +44,31 @@ const emit = defineEmits<{
       />
     </SettingsGroup>
 
+    <SettingsGroup
+      v-if="isTauri()"
+      :title="t('启动与会话')"
+      :hint="t('草稿保存在本机，直到保存或手动删除。')"
+    >
+      <template #action
+        ><SettingsButton :label="t('管理草稿')" @click="showDraftsRequest++"
+      /></template>
+      <SettingsSwitch
+        v-model="restoreTabs"
+        :label="t('启动时恢复上次标签')"
+        :description="t('关闭后从空白页开始，未保存的内容移入草稿。')"
+      />
+      <SettingsSwitch
+        v-model="retainChanges"
+        :label="t('退出时自动保留未保存的内容')"
+        :description="t('关闭后退出时逐个询问，编辑期间仍保留崩溃恢复副本。')"
+      />
+      <SettingsSwitch
+        v-model="archiveOnClose"
+        :disabled="!retainChanges"
+        :label="t('关闭未命名标签时移入草稿')"
+        :description="t('关闭后每次询问如何处理修改。')"
+      />
+    </SettingsGroup>
     <SettingsGroup :title="t('窗口与界面')">
       <SettingsSwitch
         :model-value="tabsEnabled"

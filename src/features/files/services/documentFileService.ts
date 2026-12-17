@@ -1,4 +1,7 @@
 import { t } from '@/app/i18n'
+import { useDocumentStore } from '@/features/documents/model/documentStore'
+import { useWorkspaceStore } from '@/features/workspace/model/workspaceStore'
+import { isSameDocumentPath } from '@/features/documents/model/documentPath'
 import { isTauri } from '@/platform/tauri/client'
 import { readDroppedMarkdownFile } from '@/platform/tauri/files'
 import {
@@ -54,7 +57,7 @@ export async function saveDocumentFile(document: OpenDocument, saveAs = false) {
   const name =
     document.kind === 'file'
       ? document.name
-      : suggestedFileName(document.name, documentLanguage(document))
+      : suggestedFileName(document.name.replace(/[<>:"/\\|?*]/g, '_'), documentLanguage(document))
   if (!isTauri()) {
     saveBrowserDocument(document.content, name)
     return {
@@ -67,9 +70,25 @@ export async function saveDocumentFile(document: OpenDocument, saveAs = false) {
 
   const path = await selectSavePath(document.path, name, saveAs)
   if (!path) return null
+  if (
+    useDocumentStore().documents.value.some(
+      (other) => other.id !== document.id && isSameDocumentPath(other.path, path),
+    )
+  )
+    throw new Error(t('目标文件已打开'))
+  if (
+    isSameDocumentPath(document.path, path) &&
+    useWorkspaceStore().hasDocumentConflict(document.id)
+  )
+    throw new Error(t('请先解决文件冲突。'))
   if (isGitConflictPath(path)) throw new Error(t('此文件有 Git 合并冲突，请在版本管理中解决。'))
   const prepared = isMarkdownPath(path)
-    ? await prepareDocumentImages(document.content, path, document.id, document.path)
+    ? await prepareDocumentImages(
+        document.content,
+        path,
+        document.id,
+        document.path ?? document.originalPath ?? null,
+      )
     : { content: document.content, imageReplacements: new Map<string, string>() }
   if (collectStagedSources(prepared.content, document.id).length)
     throw new Error(t('文档含未迁移的图片，请先另存为 Markdown 或移除暂存图片引用。'))

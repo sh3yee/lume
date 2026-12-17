@@ -1,4 +1,37 @@
 export const en = {
+  '请先解决文件冲突。': 'Resolve the file conflict first.',
+  '永久删除“{0}”？': 'Permanently delete “{0}”?',
+  确定: 'Confirm',
+  草稿: 'Drafts',
+  '无法打开草稿，请重试。': 'Could not open the draft. Try again.',
+  '关闭后每次询问如何处理修改。': 'When off, ask about changes each time.',
+  关闭未命名标签时移入草稿: 'Move untitled tabs to Drafts on close',
+  '关闭后退出时逐个询问，编辑期间仍保留崩溃恢复副本。':
+    'When off, ask about each change on exit. Crash recovery stays active while editing.',
+  退出时自动保留未保存的内容: 'Keep unsaved changes on exit',
+  '关闭后从空白页开始，未保存的内容移入草稿。':
+    'When off, start with a blank page and move unsaved content to Drafts.',
+  启动时恢复上次标签: 'Restore tabs on startup',
+  管理草稿: 'Manage drafts',
+  '草稿保存在本机，直到保存或手动删除。':
+    'Drafts stay on this device until saved or manually deleted.',
+  启动与会话: 'Startup and session',
+  用本地修改覆盖磁盘: 'Overwrite with local changes',
+  重新创建文件: 'Recreate file',
+  对比内容: 'Compare',
+  重新定位: 'Locate file',
+  磁盘版本: 'On disk',
+  本地修改: 'Local changes',
+  '磁盘版本有变化或无法读取，已暂停自动保存。':
+    'The file changed or could not be read. Autosave is paused.',
+  '找不到原文件，本地内容已保留。': 'The original file is missing. Your local copy is safe.',
+  目标文件已打开: 'This file is already open',
+  '会话写入失败，请检查磁盘空间和权限后重试。':
+    'Could not save the session. Check disk space and permissions and try again.',
+  保留为草稿: 'Keep as draft',
+  '放弃后无法恢复。': 'Discarded changes cannot be recovered.',
+  '如何处理未保存的修改？': 'What should happen to your changes?',
+  '无法恢复会话，点击重试': 'Unable to restore your session. Click to retry',
   '语言加载失败，已暂停语法高亮。': 'Unable to load language. Syntax highlighting is paused.',
   所有文件: 'All files',
   不支持此文本文件扩展名: 'Unsupported text file extension',
@@ -340,7 +373,8 @@ export const en = {
   界面样式: 'Interface style',
   标准: 'Standard',
   液态玻璃: 'Liquid Glass',
-  '独立于主题，切换样式不会改变浅色或深色设置。': 'Changing the interface style keeps your theme selection.',
+  '独立于主题，切换样式不会改变浅色或深色设置。':
+    'Changing the interface style keeps your theme selection.',
   '选择浅色、深色，或自动跟随系统外观。': 'Choose light, dark, or follow your system appearance.',
   跟随系统: 'Follow system',
   浅色: 'Light',

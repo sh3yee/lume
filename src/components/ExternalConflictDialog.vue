@@ -1,32 +1,79 @@
 <script setup lang="ts">
 /** 外部文件变化冲突弹窗：任何选择都不会静默丢弃本地修改。 */
 import { t } from '@/app/i18n'
-defineProps<{
+import { ref, onMounted } from 'vue'
+import { readDroppedMarkdownFile } from '@/platform/tauri/files'
+const props = defineProps<{
+  local: string
+  path: string
+  busy: boolean
   fileName: string
   deleted: boolean
 }>()
 
 const emit = defineEmits<{
+  save: []
+  archive: []
+  relocate: []
   keep: []
   reload: []
 }>()
+const panel = ref<HTMLElement>()
+onMounted(() => panel.value?.focus())
+const disk = ref<string>()
+const failure = ref('')
+async function compare() {
+  failure.value = ''
+  try {
+    disk.value = (await readDroppedMarkdownFile(props.path)).content
+  } catch (error) {
+    failure.value = t('读取外部版本失败：{0}', String(error))
+  }
+}
 </script>
 
 <template>
   <Teleport to="body">
     <div class="lume-conflict" role="presentation">
-      <section class="lume-conflict__dialog" role="alertdialog" aria-modal="true">
-        <h2>{{ t('文件在外部发生变化') }}</h2>
+      <section
+        ref="panel"
+        tabindex="-1"
+        class="lume-conflict__dialog"
+        :class="{ comparing: disk !== undefined }"
+        aria-labelledby="conflict-title"
+        role="alertdialog"
+        aria-modal="true"
+      >
+        <h2 id="conflict-title">{{ t('文件在外部发生变化') }}</h2>
         <p v-if="deleted">
           <strong>{{ fileName }}</strong>
-          {{ t('已在外部删除。本地内容仍保留，可继续编辑并自动重新创建文件。') }}
+          {{ t('找不到原文件，本地内容已保留。') }}
         </p>
         <p v-else>
           <strong>{{ fileName }}</strong>
-          {{ t('已被其他程序修改。请选择保留本地修改或从磁盘重新加载。') }}
+          {{ t('磁盘版本有变化或无法读取，已暂停自动保存。') }}
         </p>
-        <div class="lume-conflict__actions">
-          <button type="button" @click="emit('keep')">{{ t('保留我的修改') }}</button>
+        <p v-if="failure" role="alert">{{ failure }}</p>
+        <div v-if="disk !== undefined" class="versions">
+          <div>
+            {{ t('本地修改') }}
+            <pre tabindex="0">{{ local }}</pre>
+          </div>
+          <div>
+            {{ t('磁盘版本') }}
+            <pre tabindex="0">{{ disk }}</pre>
+          </div>
+        </div>
+        <div class="lume-conflict__actions" :inert="busy">
+          <button v-if="deleted" type="button" @click="emit('relocate')">
+            {{ t('重新定位') }}
+          </button>
+          <button v-else type="button" @click="compare">{{ t('对比内容') }}</button>
+          <button type="button" @click="emit('archive')">{{ t('保留为草稿') }}</button>
+          <button type="button" @click="emit('save')">{{ t('另存为') }}</button>
+          <button type="button" @click="emit('keep')">
+            {{ deleted ? t('重新创建文件') : t('用本地修改覆盖磁盘') }}
+          </button>
           <button
             v-if="!deleted"
             class="lume-conflict__primary"
@@ -53,7 +100,7 @@ const emit = defineEmits<{
   backdrop-filter: blur(5px);
 }
 .lume-conflict__dialog {
-  width: min(420px, 100%);
+  width: min(560px, 100%);
   padding: var(--lume-space-5);
   border: 1px solid var(--lume-border-default);
   border-radius: var(--lume-radius-lg);
@@ -73,6 +120,7 @@ const emit = defineEmits<{
 }
 .lume-conflict__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--lume-space-2);
   margin-top: var(--lume-space-5);
@@ -90,5 +138,36 @@ const emit = defineEmits<{
   border-color: var(--lume-accent-default) !important;
   background: var(--lume-accent-default) !important;
   color: var(--lume-accent-contrast) !important;
+}
+.lume-conflict__dialog {
+  max-height: 90vh;
+  overscroll-behavior: contain;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--lume-text-primary);
+}
+.comparing {
+  width: min(960px, 100%);
+}
+.versions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lume-space-3);
+  margin-top: var(--lume-space-3);
+}
+.versions pre {
+  white-space: pre-wrap;
+  overscroll-behavior: contain;
+  overflow: auto;
+  height: 42vh;
+  background: var(--lume-bg-surface-raised);
+  padding: var(--lume-space-2);
+}
+.lume-conflict button:hover {
+  border-color: var(--lume-border-strong);
+}
+.lume-conflict button:focus-visible {
+  outline: 2px solid var(--lume-accent-default);
+  outline-offset: 2px;
 }
 </style>

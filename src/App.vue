@@ -3,7 +3,13 @@
     ref="appRoot"
     class="lume-app"
     :class="{ 'lume-app--focus': focusMode }"
-    :inert="gitDialogOpen && !!workspacePath"
+    :inert="
+      closing ||
+      busy ||
+      (gitDialogOpen && !!workspacePath) ||
+      !!pendingCloseDocument ||
+      !!conflictDoc
+    "
   >
     <TitleBar
       :sidebar-visible="sidebarVisible && !focusMode"
@@ -115,8 +121,12 @@
       @update:git-auto-push="updateGitAutoPushPreference"
     />
     <UnsavedChangesDialog
-      v-if="pendingCloseDocument"
+      v-if="pendingCloseDocument && !automatic && !externalConflict"
+      :key="pendingCloseDocument.id"
+      :busy="busy"
       :file-name="pendingCloseDocument.name"
+      @save="save()"
+      @archive="archive()"
       @cancel="cancelCloseDocument"
       @confirm="confirmCloseDocument"
     />
@@ -127,9 +137,16 @@
       @exported="showMessage(t('导出成功'))"
     />
     <ExternalConflictDialog
-      v-if="externalConflict && !gitDialogOpen && !gitCloneOpen"
+      v-if="externalConflict && conflictDoc && !gitDialogOpen && !gitCloneOpen"
+      :key="externalConflict.documentId + externalConflict.path"
+      :path="externalConflict.path"
+      :local="conflictDoc.content"
+      :busy="busy"
       :file-name="externalConflict.fileName"
       :deleted="externalConflict.kind === 'deleted'"
+      @save="save(true)"
+      @archive="archive(true)"
+      @relocate="relocate"
       @keep="keepLocalChanges"
       @reload="reloadConflictedDocument"
     />
@@ -175,7 +192,17 @@ import { useGitAutoPush } from '@/features/git/useGitAutoPush'
 import { useWorkspaceStore } from '@/features/workspace/model/workspaceStore'
 import { useWorkspaceCommands } from '@/features/workspace/commands/useWorkspaceCommands'
 import { isSameDocumentPath } from '@/features/documents/model/documentPath'
-import { versionOperationActive } from '@/features/workspace/services/workspaceOperations'
+import {
+  retainChanges,
+  draftsExpanded,
+  showDraftsRequest,
+} from '@/app/preferences/sessionPreferences'
+import { useNotebookActions } from '@/app/lifecycle/useNotebookActions'
+import { flushDocumentEdits } from '@/features/documents/model/documentEditorSync'
+import {
+  runWorkspaceWrite,
+  versionOperationActive,
+} from '@/features/workspace/services/workspaceOperations'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { isTauri } from '@/platform/tauri/client'
 import { useDocument } from '@composables/useDocument'
@@ -202,8 +229,12 @@ import {
 } from '@/features/images/editor/useImageCommands'
 
 const GitDialog = defineAsyncComponent(() => import('@/features/git/components/GitDialog.vue'))
-const GitCloneDialog = defineAsyncComponent(() => import('@/features/git/components/GitCloneDialog.vue'))
-const ExportDialog = defineAsyncComponent(() => import('@/features/export/components/ExportDialog.vue'))
+const GitCloneDialog = defineAsyncComponent(
+  () => import('@/features/git/components/GitCloneDialog.vue'),
+)
+const ExportDialog = defineAsyncComponent(
+  () => import('@/features/export/components/ExportDialog.vue'),
+)
 const DocumentInspector = defineAsyncComponent(() => import('@components/DocumentInspector.vue'))
 const SettingsDialog = defineAsyncComponent(() => import('@components/SettingsDialog.vue'))
 const TextEditor = defineAsyncComponent(() => import('@/features/editor/components/TextEditor.vue'))
@@ -215,9 +246,13 @@ const appRoot = ref<HTMLElement | null>(null)
 const settingsOpen = ref(false)
 // 首次打开时再加载，随后保留设置页的分类与关闭流程。
 const settingsLoaded = ref(false)
-watch(settingsOpen, (open) => {
-  if (open) settingsLoaded.value = true
-}, { once: true })
+watch(
+  settingsOpen,
+  (open) => {
+    if (open) settingsLoaded.value = true
+  },
+  { once: true },
+)
 const gitDialogOpen = ref(false)
 const gitCloneOpen = ref(false)
 const { workspacePath } = useWorkspaceStore()
@@ -338,9 +373,18 @@ const { flushDocumentSession } = useDocumentSessionPersistence(
   activeDocumentId,
   persistDocumentSession,
 )
-const appUpdater = provideAppUpdater(() => {
+const { busy, automatic, archive, save, relocate, conflictDoc } = useNotebookActions(showMessage)
+watch(showDraftsRequest, () => {
+  settingsOpen.value = false
+  focusMode.value = false
+  sidebarVisible.value = true
+  draftsExpanded.value = true
+})
+const closing = ref(false)
+const appUpdater = provideAppUpdater(async () => {
   wysiwygPaneRef.value?.flushPendingMarkdown?.()
-  if (!flushDocumentSession()) throw new Error(t('无法暂存文档，已取消安装更新。'))
+  if (!(await runWorkspaceWrite(flushDocumentSession)))
+    throw new Error(t('无法暂存文档，已取消安装更新。'))
 })
 const { fileDragPaths } = useFileDrop(editorView, openFilesFromPaths, showMessage, dismissMessage)
 const workspaceCommands = useWorkspaceCommands()
@@ -385,22 +429,42 @@ function toggleSidebar() {
   sidebarVisible.value = !sidebarVisible.value
 }
 
-/** 关闭应用前同步暂存，确保最后一次输入也能恢复。 */
 async function handleCloseWindow() {
-  if (appUpdater.installing.value || versionOperationActive.value) return
-  wysiwygPaneRef.value?.flushPendingMarkdown?.()
-  flushDocumentSession()
-  requestCloseDocuments(
-    documents.value
-      .filter((document: OpenDocument) => document.isDirty)
-      .map((document: OpenDocument) => document.id),
-    (completed: boolean) => {
-      if (!completed) return
-      void closeApplicationWindow().catch((error: unknown) => {
-        showMessage(t('关闭失败：{0}', getErrorMessage(error)))
-      })
-    },
+  if (
+    appUpdater.installing.value ||
+    versionOperationActive.value ||
+    closing.value ||
+    busy.value ||
+    pendingCloseDocument.value
   )
+    return
+  flushDocumentEdits()
+  if (!retainChanges.value || !isTauri()) {
+    if (externalConflict.value) return
+    const dirty = documents.value.filter((doc) => doc.isDirty).map((doc) => doc.id)
+    if (dirty.length) {
+      requestCloseDocuments(dirty, (completed) => {
+        if (completed) void finishClose()
+      })
+      return
+    }
+  }
+  await finishClose()
+}
+
+async function finishClose() {
+  closing.value = true
+  try {
+    if (!(await runWorkspaceWrite(flushDocumentSession))) {
+      showMessage(t('会话写入失败，请检查磁盘空间和权限后重试。'))
+      return
+    }
+    await closeApplicationWindow()
+  } catch (error) {
+    showMessage(t('关闭失败：{0}', getErrorMessage(error)))
+  } finally {
+    closing.value = false
+  }
 }
 
 const { closeApplicationWindow } = useWindowPersistence(handleCloseWindow)

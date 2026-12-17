@@ -76,18 +76,31 @@ function restoreView(session: DocumentSession, revision: unknown) {
 }
 
 /** 从本地暂存区恢复上次关闭时的编辑会话。 */
-export function restoreDocumentSession(): DocumentSession | null {
+export function restoreDocumentSession(strict = false): DocumentSession | null {
   try {
     const serializedSession = localStorage.getItem(SESSION_STORAGE_KEY)
     if (!serializedSession) return null
     const raw = JSON.parse(serializedSession)
     const session = parseDocumentSession(raw)
+    if (
+      strict &&
+      (!session ||
+        session.documents.length !== raw.documents.length ||
+        new Set(session.documents.map((doc) => doc.id)).size !== session.documents.length)
+    )
+      throw new Error(SESSION_STORAGE_KEY)
     if (session) restoreView(session, raw.revision)
     return session
   } catch (error) {
+    if (strict) throw error
     console.warn('恢复编辑会话失败，将使用默认文档:', error)
     return null
   }
+}
+
+export function clearLegacySession() {
+  localStorage.removeItem(SESSION_STORAGE_KEY)
+  localStorage.removeItem(VIEW_STORAGE_KEY)
 }
 
 /** 将编辑会话写入本地暂存区。 */

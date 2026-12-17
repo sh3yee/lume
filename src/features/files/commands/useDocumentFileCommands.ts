@@ -3,6 +3,10 @@
  *
  * 组合文件 Service 与 Document Store，不在 Adapter 中修改响应式状态。
  */
+import { readDraft, changeDraft } from '@/features/documents/model/notebook'
+import { isTauri, PlatformError } from '@/platform/tauri/client'
+import { readDroppedMarkdownFile } from '@/platform/tauri/files'
+import { useWorkspaceStore } from '@/features/workspace/model/workspaceStore'
 import { computed } from 'vue'
 import { runWorkspaceWrite } from '@/features/workspace/services/workspaceOperations'
 import { useDocument } from '../../documents/model/useDocument.ts'
@@ -42,12 +46,26 @@ export function useDocumentFileCommands() {
     return result
   }
 
-  const saveFile = (saveAs = false) => runWorkspaceWrite(() => saveFileNow(saveAs))
+  const saveFile = (saveAs = false, target = activeDocument.value) =>
+    runWorkspaceWrite(() => saveFileNow(saveAs, target))
 
-  async function saveFileNow(saveAs = false) {
-    const document = activeDocument.value
+  async function saveFileNow(saveAs: boolean, document: typeof activeDocument.value) {
     if (!document) return false
     const snapshot = { ...document }
+    if (isTauri() && snapshot.path && !saveAs) {
+      const conflict = { documentId: snapshot.id, fileName: snapshot.name, path: snapshot.path }
+      try {
+        const disk = await readDroppedMarkdownFile(snapshot.path)
+        if (disk.content !== snapshot.savedContent && disk.content !== snapshot.content) {
+          useWorkspaceStore().setExternalConflict({ ...conflict, kind: 'modified' })
+          return false
+        }
+      } catch (error) {
+        if (!(error instanceof PlatformError && error.kind === 'NotFound')) throw error
+        useWorkspaceStore().setExternalConflict({ ...conflict, kind: 'deleted' })
+        return false
+      }
+    }
     const saved = await saveDocumentFile(snapshot, saveAs)
     if (!saved) return false
     if (document.content !== snapshot.content && saved.imageReplacements.size)
@@ -60,6 +78,17 @@ export function useDocumentFileCommands() {
     if (document.content === saved.content)
       await clearDocumentImageStaging(document.id, saved.imageReplacements, saved.content)
     return true
+  }
+
+  // 取消文件选择或写入失败时，原草稿保持归档状态。
+  function saveDraftAs(id: string) {
+    return runWorkspaceWrite(async () => {
+      const draft = await readDraft(id)
+      const saved = await saveDocumentFile(draft, true)
+      if (!saved) return
+      await changeDraft(id)
+      await clearDocumentImageStaging(id, saved.imageReplacements, saved.content)
+    })
   }
 
   function saveFileAs() {
@@ -78,6 +107,7 @@ export function useDocumentFileCommands() {
     openFilesFromPaths,
     saveFile,
     saveFileAs,
+    saveDraftAs,
     newFile,
   }
 }

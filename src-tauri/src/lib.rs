@@ -10,6 +10,7 @@ mod commands;
 mod error;
 mod hardware_acceleration;
 mod services;
+mod notebook;
 #[cfg(windows)]
 mod webview_memory;
 
@@ -96,12 +97,14 @@ pub fn run() {
             Ok(())
         })
         .manage(WorkspaceWatcherState::default())
+        .manage(notebook::Notebook::default())
         .manage(GitState::default())
         .manage(AppUpdateState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
+            notebook::lume_notebook,
             hardware_acceleration::lume_hardware_acceleration,
             hardware_acceleration::lume_set_hardware_acceleration,
             lume_git_status,

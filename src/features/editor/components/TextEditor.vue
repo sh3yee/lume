@@ -291,7 +291,8 @@ onMounted(() => {
           updateDocumentContent(documentRecord.id, content)
         }
         if (update.selectionSet || update.docChanged) {
-          const head = update.state.selection.main.head
+          const { anchor, head } = update.state.selection.main
+          documentRecord.sourceSelection = { anchor, head }
           const line = update.state.doc.lineAt(head)
           updateDocumentCursor(documentRecord.id, line.number, head - line.from + 1)
         }
@@ -326,12 +327,22 @@ onMounted(() => {
     }
     return
   }
-  if (scroll) view.scrollDOM.scrollTo(scroll.left, scroll.top)
+  const savedScroll = scroll ?? documentRecord.sourceScroll
+  const selection = documentRecord.sourceSelection
   const cursor = documentRecord.cursor
   const line = state.doc.line(Math.min(Math.max(cursor.line, 1), state.doc.lines))
   const anchor = Math.min(line.to, line.from + Math.max(0, cursor.column - 1))
-  if (state.selection.main.head !== anchor)
-    view.dispatch({ selection: { anchor }, scrollIntoView: true })
+  if (
+    !scroll &&
+    selection &&
+    selection.head === anchor &&
+    selection.anchor >= 0 &&
+    selection.anchor <= state.doc.length
+  )
+    view.dispatch({ selection, scrollIntoView: !savedScroll })
+  else if (state.selection.main.head !== anchor)
+    view.dispatch({ selection: { anchor }, scrollIntoView: !savedScroll })
+  if (savedScroll) view.scrollDOM.scrollTo(savedScroll.left, savedScroll.top)
   void loadLanguage()
 })
 watch([() => props.language, large], loadLanguage)
@@ -358,7 +369,12 @@ watch(
     syncedContent = raw
   },
 )
+function captureScroll() {
+  if (view)
+    documentRecord.sourceScroll = { left: view.scrollDOM.scrollLeft, top: view.scrollDOM.scrollTop }
+}
 onBeforeUnmount(() => {
+  captureScroll()
   window.removeEventListener('pointerdown', dismissMenu)
   window.removeEventListener('resize', dismissMenu)
   window.removeEventListener('blur', dismissMenu)
@@ -372,6 +388,11 @@ onBeforeUnmount(() => {
   view?.destroy()
   view = undefined
 })
+
+function handleEditorScroll() {
+  dismissMenu()
+  captureScroll()
+}
 </script>
 
 <template>
@@ -379,7 +400,7 @@ onBeforeUnmount(() => {
     class="text-editor"
     :style="editorStyle"
     @keydown.capture="handleToolShortcut"
-    @scroll.capture="dismissMenu"
+    @scroll.capture="handleEditorScroll"
   >
     <div ref="host" class="code-host" @contextmenu.capture.stop.prevent="openMenu" />
     <CodeJumpWidget v-if="jumpOpen && view" ref="jumpWidget" :view="view" @close="closeJump" />
